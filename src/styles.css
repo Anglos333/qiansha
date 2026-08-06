@@ -78,7 +78,20 @@ body {
   gap: 12px;
   flex: 1;
 }
+.qs-left { display: flex; flex-direction: column; gap: 12px; }
 .qs-side { display: flex; flex-direction: column; gap: 12px; }
+
+/* ---------- Story Text ---------- */
+.qs-story {
+  background: var(--qs-panel);
+  border-radius: var(--qs-radius);
+  box-shadow: var(--qs-shadow);
+  padding: 18px 20px;
+  font-size: 14px;
+  line-height: 1.9;
+}
+.qs-story__narr { margin: 8px 0; color: var(--qs-ink); }
+.qs-story__dialog { margin: 8px 0; color: #4a2a38; font-weight: 500; }
 
 /* ---------- Character Stage ---------- */
 .qs-stage {

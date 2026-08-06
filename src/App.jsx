@@ -4,6 +4,7 @@ import StageBar from './components/StageBar.jsx'
 import CharacterStage from './components/CharacterStage.jsx'
 import AffectionPanel from './components/AffectionPanel.jsx'
 import SceneInfo from './components/SceneInfo.jsx'
+import StoryText from './components/StoryText.jsx'
 import PhonePanel from './components/PhonePanel.jsx'
 
 export default function App() {
@@ -28,7 +29,10 @@ export default function App() {
       <StageBar meta={state.meta} onOpenPhone={() => setPhoneOpen(true)} />
 
       <main className="qs-main">
-        <CharacterStage characters={characters} />
+        <div className="qs-left">
+          <CharacterStage characters={characters} />
+          <StoryText />
+        </div>
         <aside className="qs-side">
           <AffectionPanel characters={characters} focus={focus} />
           <SceneInfo scene={state.scene} />
