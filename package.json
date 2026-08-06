@@ -1,9 +1,9 @@
 {
   "name": "qiansha-ui",
   "private": true,
-  "version": "0.1.0",
+  "version": "0.2.0",
   "type": "module",
-  "description": "「与炮友系青梅竹马打情骂俏的日常」角色卡前端 (React + MVU)",
+  "description": "「与炮友系青梅竹马打情骂俏的日常」GalGame 前端 (React + Tailwind + MVU)",
   "scripts": {
     "dev": "vite",
     "build": "vite build",
@@ -11,13 +11,20 @@
   },
   "dependencies": {
     "react": "^18.3.1",
-    "react-dom": "^18.3.1"
+    "react-dom": "^18.3.1",
+    "motion": "^11.15.0",
+    "lucide-react": "^0.460.0",
+    "clsx": "^2.1.1",
+    "tailwind-merge": "^2.6.0"
   },
   "devDependencies": {
     "@types/react": "^18.3.12",
     "@types/react-dom": "^18.3.1",
     "@vitejs/plugin-react": "^4.3.4",
     "vite": "^5.4.11",
-    "vite-plugin-singlefile": "^2.0.3"
+    "vite-plugin-singlefile": "^2.0.3",
+    "tailwindcss": "^3.4.17",
+    "postcss": "^8.4.49",
+    "autoprefixer": "^10.4.20"
   }
 }
