@@ -87,6 +87,12 @@ export function StoryView() {
   // 打字机效果
   useEffect(() => {
     if (!currentLine) return
+    // Scene lines auto-advance after brief delay
+    if (currentLine.type === 'scene') {
+      setDisplayedText(currentLine.text)
+      setIsTyping(false)
+      return
+    }
     const fullText = currentLine.text
     skipRef.current = false
     setIsTyping(true)
@@ -141,8 +147,14 @@ export function StoryView() {
     return getCharacterSprite(currentLine.speaker, currentLine.emotion)
   }, [currentLine])
 
-  // 当前场景
-  const location = currentLine?.location
+  // 当前场景 — 从当前行往回找最近的 scene 或带 location 的行
+  const location = useMemo(() => {
+    for (let i = currentIndex; i >= 0; i--) {
+      if (script[i]?.type === 'scene' && script[i]?.location) return script[i].location
+      if (script[i]?.location) return script[i].location
+    }
+    return currentLine?.location
+  }, [currentIndex, script, currentLine])
 
   // 情绪特效
   const effect = currentLine?.emotion ? EMOTION_EFFECTS[currentLine.emotion] : null
@@ -197,8 +209,16 @@ export function StoryView() {
         "min-h-[120px] flex flex-col justify-end",
         effect?.shake && "animate-[shake_0.3s_ease-in-out]"
       )}>
+        {/* Scene transition banner */}
+        {currentLine?.type === 'scene' && (
+          <div className="flex items-center gap-2 mb-2">
+            <span className="text-xs text-qiansha-pink">📍 场景转换</span>
+            <span className="text-sm font-medium text-white/90">{displayedText}</span>
+          </div>
+        )}
+
         {/* 说话人名字 */}
-        {currentLine?.speaker && (
+        {currentLine?.type !== 'scene' && currentLine?.speaker && (
           <div className="mb-2">
             <span className={cn(
               "inline-block px-3 py-0.5 rounded-full text-sm font-bold text-white",
@@ -213,14 +233,16 @@ export function StoryView() {
         )}
 
         {/* 文本内容 */}
-        <p className={cn(
-          "text-base leading-relaxed whitespace-pre-wrap",
-          currentLine?.type === 'thought' && "italic text-white/80",
-          currentLine?.type === 'narration' && "text-white/90 text-sm"
-        )}>
-          {displayedText}
-          {isTyping && <span className="animate-pulse">▌</span>}
-        </p>
+        {currentLine?.type !== 'scene' && (
+          <p className={cn(
+            "text-base leading-relaxed whitespace-pre-wrap",
+            currentLine?.type === 'thought' && "italic text-white/80",
+            currentLine?.type === 'narration' && "text-white/90 text-sm"
+          )}>
+            {displayedText}
+            {isTyping && <span className="animate-pulse">▌</span>}
+          </p>
+        )}
 
         {/* 点击提示 */}
         {!isTyping && !isLastLine && (
