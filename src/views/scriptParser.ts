@@ -6,13 +6,15 @@
  * 2. 原始格式(小说体): 自由叙述 + 「日文|中文」对话 + <status> 块
  *
  * 解析器会自动检测使用哪种格式。
+ * 对话行支持双语:<text> 为中文,<jpText> 为日文原文(若 AI 输出 "日文|中文")。
  */
 
 export interface ScriptLine {
   type: 'dialog' | 'thought' | 'narration' | 'scene'
   speaker?: string      // 角色名 or '<user>'
   emotion?: string
-  text: string
+  text: string          // 中文(或无双语时的原文)
+  jpText?: string       // 日文原文(双语输出时)
   location?: { parent: string; spot?: string }
 }
 
@@ -38,10 +40,20 @@ const INLINE_BRACKET_RE = /[「『](.+?)[」』]/g
 const STRIP_PAIRS: [string, string][] = [
   ['<Chain_of_Thought>', '</Chain_of_Thought>'],
   ['<draft>', '</draft>'],
-  ['<think>', '</think>'],
+  [' thinking', ' response'],
   ['<thinking>', '</thinking>'],
   ['<simple_thinking>', '</simple_thinking>'],
 ]
+
+/** 需要整行丢弃的块标签(开头匹配) */
+const SKIP_BLOCK_RE = /^\s*(?:<options>|<status>|<style>|<impression>|```|```|<!--|---|<\/?content>)/i
+
+/** MVU 更新块 ```_.set ... ``` */
+const MVU_SET_RE = /```[\s\S]*?_.set[\s\S]*?```/gi
+/** 行内 HTML 注释 <!-- ... --> */
+const HTML_COMMENT_RE = /<!--[\s\S]*?-->/g
+/** 行内 option/status 标签 */
+const INLINE_BLOCK_TAGS_RE = /<\/(?:options|status|style|impression|content)>\s*/gi
 
 function escapeRegExp(s: string) {
   return s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
@@ -57,20 +69,21 @@ function stripThinkingZones(raw: string): string {
     const re = new RegExp(escapeRegExp(open) + '[\\s\\S]*?' + escapeRegExp(close), 'gi')
     text = text.replace(re, '')
   }
+  // 去掉 MVU 更新块与行内注释/标签残留
+  text = text.replace(MVU_SET_RE, '')
+  text = text.replace(HTML_COMMENT_RE, '')
+  text = text.replace(INLINE_BLOCK_TAGS_RE, '')
   return text
 }
 
-/** 从双语 "日文|中文" 中取中文部分 */
-function extractChinese(text: string): string {
-  if (text.includes('|')) {
-    const parts = text.split('|')
-    return parts[parts.length - 1].trim()
-  }
-  if (text.includes('｜')) {
-    const parts = text.split('｜')
-    return parts[parts.length - 1].trim()
-  }
-  return text
+/** 从双语 "日文|中文" 中拆分;单语时返回 { zh: 原文 } */
+function splitBilingual(text: string): { jp?: string; zh: string } {
+  const sep = text.includes('|') ? '|' : text.includes('｜') ? '｜' : null
+  if (!sep) return { zh: text.trim() }
+  const parts = text.split(sep)
+  const zh = parts[parts.length - 1].trim()
+  const jp = parts.slice(0, -1).join(sep).trim()
+  return jp ? { jp, zh } : { zh }
 }
 
 /** 判断是否为用户说的话(启发式) */
@@ -78,6 +91,14 @@ function likelyUserSpeech(text: string, precedingNarration: string): boolean {
   // 如果前面叙述含有 "我" 开头的动作词
   const userCues = ['我说', '我问', '我叫', '我喊', '我答', '我回']
   if (userCues.some(cue => precedingNarration.includes(cue))) return true
+  return false
+}
+
+/** 是否为应丢弃的整行(空行/块标签/代码围栏/注释) */
+function isSkippableLine(line: string): boolean {
+  if (!line.trim()) return true
+  if (SKIP_BLOCK_RE.test(line)) return true
+  if (line.startsWith('---')) return true
   return false
 }
 
@@ -89,6 +110,7 @@ function parseStructured(content: string): ScriptLine[] {
 
   for (const segment of segments) {
     const trimmed = segment.trim()
+    if (isSkippableLine(trimmed)) continue
 
     // 场景标签
     const sceneMatch = trimmed.match(SCENE_RE)
@@ -110,10 +132,12 @@ function parseStructured(content: string): ScriptLine[] {
     // 用户对话
     const userDialogMatch = trimmed.match(USER_DIALOG_RE)
     if (userDialogMatch) {
+      const { jp, zh } = splitBilingual(userDialogMatch[1])
       result.push({
         type: 'dialog',
         speaker: '<user>',
-        text: extractChinese(userDialogMatch[1]),
+        text: zh,
+        jpText: jp,
         location: currentLocation,
       })
       continue
@@ -122,10 +146,12 @@ function parseStructured(content: string): ScriptLine[] {
     // 用户内心独白
     const userThoughtMatch = trimmed.match(USER_THOUGHT_RE)
     if (userThoughtMatch) {
+      const { jp, zh } = splitBilingual(userThoughtMatch[1])
       result.push({
         type: 'thought',
         speaker: '<user>',
-        text: extractChinese(userThoughtMatch[1]),
+        text: zh,
+        jpText: jp,
         location: currentLocation,
       })
       continue
@@ -134,11 +160,13 @@ function parseStructured(content: string): ScriptLine[] {
     // 角色对话
     const dialogMatch = trimmed.match(DIALOG_RE)
     if (dialogMatch) {
+      const { jp, zh } = splitBilingual(dialogMatch[3])
       result.push({
         type: 'dialog',
         speaker: dialogMatch[1].trim(),
         emotion: dialogMatch[2].trim(),
-        text: extractChinese(dialogMatch[3]),
+        text: zh,
+        jpText: jp,
         location: currentLocation,
       })
       continue
@@ -147,11 +175,13 @@ function parseStructured(content: string): ScriptLine[] {
     // 角色内心独白
     const thoughtMatch = trimmed.match(THOUGHT_RE)
     if (thoughtMatch) {
+      const { jp, zh } = splitBilingual(thoughtMatch[3])
       result.push({
         type: 'thought',
         speaker: thoughtMatch[1].trim(),
         emotion: thoughtMatch[2].trim(),
-        text: extractChinese(thoughtMatch[3]),
+        text: zh,
+        jpText: jp,
         location: currentLocation,
       })
       continue
@@ -185,12 +215,12 @@ function parseNovelStyle(text: string): ScriptLine[] {
 
   for (let i = startIdx; i < lines.length; i++) {
     const line = lines[i].trim()
-    if (!line) continue
+    if (isSkippableLine(line)) continue
 
     // Check if entire line is a bracket dialog
     const bracketMatch = line.match(BRACKET_DIALOG_RE)
     if (bracketMatch) {
-      const dialogContent = extractChinese(bracketMatch[1])
+      const { jp, zh } = splitBilingual(bracketMatch[1])
       const suffix = bracketMatch[2]?.trim() || ''
 
       // Determine speaker from suffix or context
@@ -210,7 +240,7 @@ function parseNovelStyle(text: string): ScriptLine[] {
 
       // If no speaker found in suffix, use heuristic
       if (!speaker) {
-        if (likelyUserSpeech(dialogContent, lastNarration)) {
+        if (likelyUserSpeech(zh, lastNarration)) {
           speaker = '<user>'
         }
       }
@@ -218,7 +248,8 @@ function parseNovelStyle(text: string): ScriptLine[] {
       result.push({
         type: 'dialog',
         speaker: speaker || undefined,
-        text: dialogContent,
+        text: zh,
+        jpText: jp,
       })
 
       // If suffix has narration beyond the speaker attribution
@@ -243,7 +274,7 @@ function parseNovelStyle(text: string): ScriptLine[] {
           result.push({ type: 'narration', text: before })
           lastNarration = before
         }
-        const dialogText = extractChinese(match[1])
+        const { jp, zh } = splitBilingual(match[1])
         // Try to determine speaker from preceding text
         let speaker: string | undefined
         const knownChars = ['千纱', '加奈', '理菜', '雪乃', '彩花', '柚叶', '稻穗',
@@ -255,7 +286,7 @@ function parseNovelStyle(text: string): ScriptLine[] {
             break
           }
         }
-        result.push({ type: 'dialog', speaker, text: dialogText })
+        result.push({ type: 'dialog', speaker, text: zh, jpText: jp })
         cursor = (match.index || 0) + match[0].length
       }
       const after = line.slice(cursor).trim()
@@ -307,4 +338,24 @@ export function parseOptions(rawText: string): string[] {
 export function parseStatusBlock(rawText: string): string | null {
   const match = rawText.match(/<status>([\s\S]*?)<\/status>/)
   return match ? match[1].trim() : null
+}
+
+/**
+ * 从消息中提取 MVU 更新块 ```_.set {json}``` 的 JSON 内容。
+ */
+export function parseMvuSet(rawText: string): Record<string, any> | null {
+  const cleaned = stripThinkingZones(rawText)
+  const match = cleaned.match(/```[\s\S]*?_.set\s*([\s\S]*?)```/)
+  if (!match) return null
+  try {
+    const jsonText = match[1].trim()
+    // 容忍开头多余的 "_" / 引号
+    const first = jsonText.charCodeAt(0)
+    if (first === 123 || first === 91) { // { or [
+      return JSON.parse(jsonText)
+    }
+    const start = jsonText.indexOf('{')
+    if (start !== -1) return JSON.parse(jsonText.slice(start))
+  } catch { /* 忽略解析失败 */ }
+  return null
 }

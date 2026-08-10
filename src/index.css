@@ -2,24 +2,45 @@
 @tailwind components;
 @tailwind utilities;
 
-/* 全局样式 */
+/* 全局样式 — ui.html 新设计基调 */
 * {
   box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  user-select: none;
 }
 
 html, body, #root {
-  margin: 0;
-  padding: 0;
   width: 100%;
   height: 100%;
   overflow: hidden;
+  font-family: "PingFang SC", "Microsoft YaHei", "Hiragino Sans", "Meiryo", system-ui, sans-serif;
 }
 
-/* 抖动动画(情绪特效) */
-@keyframes shake {
-  0%, 100% { transform: translateX(0); }
-  20% { transform: translateX(-4px); }
-  40% { transform: translateX(4px); }
-  60% { transform: translateX(-3px); }
-  80% { transform: translateX(2px); }
+input, textarea {
+  user-select: text;
+}
+
+/* 玻璃拟态通用类 */
+@layer components {
+  .glass-panel {
+    @apply bg-glass-bg backdrop-blur-md border border-glass-border;
+  }
+
+  /* 快捷菜单按钮 */
+  .menu-btn {
+    @apply bg-transparent border-none text-text-sub text-[13px] cursor-pointer
+           px-2.5 py-1 rounded-xl transition-all duration-200;
+  }
+  .menu-btn:hover {
+    @apply text-white;
+    background: rgba(255, 117, 140, 0.2);
+    text-shadow: 0 0 5px var(--pink-accent, #FF758C);
+  }
+}
+
+/* 淡入(StartMenu 步骤切换) */
+@keyframes fadein {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
 }

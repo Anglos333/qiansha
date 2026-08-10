@@ -1,43 +1,55 @@
 /**
- * 顶部 HUD — 时间/地点/状态信息栏 + 操作按钮。
+ * 顶部 HUD — 玻璃拟态状态栏(ui.html 新设计)。
+ * 左侧:学段标签 + 日期时间 + 地点;右侧:当前目标 + 操作按钮(+ 全屏)。
  */
 import React from 'react'
 import { Maximize2, Minimize2, Settings } from 'lucide-react'
-import { cn } from '../utils'
 
-interface HUDProps {
+export interface HudData {
+  stage: string        // "HX高中阶段"
+  date: string         // "2024-10-24 (THU) 17:35"
+  location: string     // "江之电 · 归家车厢"
+  target: string       // 当前目标
+}
+
+interface HUDProps extends HudData {
   isFullscreen: boolean
   onToggleFullscreen: () => void
   onOpenSettings?: () => void
 }
 
-export function HUD({ isFullscreen, onToggleFullscreen, onOpenSettings }: HUDProps) {
+export function HUD({ stage, date, location, target, isFullscreen, onToggleFullscreen, onOpenSettings }: HUDProps) {
   return (
-    <header className={cn(
-      "relative z-50 flex items-center justify-between px-4 py-2",
-      "bg-pop-black/90 backdrop-blur-md text-white",
-      "border-b border-white/10"
-    )}>
-      <div className="flex items-center gap-3">
-        <span className="text-sm font-bold text-qiansha-pink">千纱の日常</span>
+    <header className="glass-panel absolute top-5 left-5 right-5 h-[50px] z-10 flex items-center justify-between
+                       px-6 rounded-xl shadow-glass border-b-2 border-accent-purple">
+      <div className="flex items-center gap-5 text-sm">
+        <span className="bg-gradient-to-r from-accent-pink to-accent-purple text-white px-2.5 py-0.5 rounded
+                         font-bold text-[13px]">
+          {stage}
+        </span>
+        <span className="text-text-main/90">📅 {date}</span>
+        <span className="text-text-main/90">📍 {location}</span>
       </div>
 
-      <div className="flex items-center gap-2">
+      <div className="flex items-center gap-4 text-sm">
+        {target && (
+          <span className="text-accent-pink text-[13px]">🎯 当前目标:{target}</span>
+        )}
         {onOpenSettings && (
           <button
             onClick={onOpenSettings}
-            className="p-1.5 rounded-lg hover:bg-white/10 transition-colors"
+            className="text-text-sub hover:text-white transition-colors"
             title="设置"
           >
-            <Settings size={18} />
+            <Settings size={17} />
           </button>
         )}
         <button
           onClick={onToggleFullscreen}
-          className="p-1.5 rounded-lg hover:bg-white/10 transition-colors"
+          className="text-text-sub hover:text-white transition-colors"
           title={isFullscreen ? '退出全屏' : '全屏'}
         >
-          {isFullscreen ? <Minimize2 size={18} /> : <Maximize2 size={18} />}
+          {isFullscreen ? <Minimize2 size={17} /> : <Maximize2 size={17} />}
         </button>
       </div>
     </header>

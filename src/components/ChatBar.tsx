@@ -1,9 +1,8 @@
 /**
- * 底部输入栏 — 用户向 SillyTavern 发送消息。
+ * 底部输入栏 — 用户向 SillyTavern 发送消息(ui.html 玻璃风格)。
  */
 import React, { useState, useCallback } from 'react'
 import { Send, X } from 'lucide-react'
-import { cn } from '../utils'
 
 interface ChatBarProps {
   onClose?: () => void
@@ -14,13 +13,11 @@ export function ChatBar({ onClose }: ChatBarProps) {
 
   const handleSend = useCallback(() => {
     if (!text.trim()) return
-    // 发送到 SillyTavern 宿主
     try {
       const parent = window.parent as any
       if (parent?.sendMessage) {
         parent.sendMessage(text.trim())
       } else if (parent?.jQuery) {
-        // 写入输入框并触发发送
         const textarea = parent.document.querySelector('#send_textarea')
         if (textarea) {
           textarea.value = text.trim()
@@ -43,10 +40,8 @@ export function ChatBar({ onClose }: ChatBarProps) {
   }
 
   return (
-    <div className={cn(
-      "flex items-center gap-2 px-4 py-3",
-      "bg-pop-black/95 backdrop-blur-md border-t border-white/10"
-    )}>
+    <div className="glass-panel flex items-center gap-2 px-4 py-3 border-t-2 border-accent-purple
+                    rounded-t-2xl shadow-glass">
       <input
         type="text"
         value={text}
@@ -54,14 +49,14 @@ export function ChatBar({ onClose }: ChatBarProps) {
         onKeyDown={handleKeyDown}
         placeholder="输入消息..."
         className="flex-1 bg-white/10 text-white rounded-xl px-4 py-2.5
-                   placeholder-white/40 outline-none focus:ring-2 focus:ring-qiansha-pink/50
+                   placeholder-white/40 outline-none focus:ring-2 focus:ring-accent-pink/50
                    text-sm"
         onClick={(e) => e.stopPropagation()}
       />
       <button
         onClick={handleSend}
         disabled={!text.trim()}
-        className="p-2.5 rounded-xl bg-qiansha-pink text-white
+        className="p-2.5 rounded-xl bg-accent-pink text-white
                    disabled:opacity-40 hover:brightness-110 transition-all active:scale-90"
       >
         <Send size={18} />

@@ -12,7 +12,7 @@ declare global {
     eventOff?: (event: string, handler: Function) => void
     getvar?: (key: string) => any
     getVariables?: (opts?: any) => Record<string, any>
-    chat?: { [mesId: string]: { mes: string } }
+    chat?: { id: number; mes: string }[]
     __TAVERN_SCRIPT_MODE__?: boolean
   }
 }
@@ -23,6 +23,7 @@ interface GameState {
   isGenerating: boolean
   playerName: string
   setViewingFloor: (id: number | null) => void
+  setPlayerName: (name: string) => void
   startGenerating: () => void
   finishGenerating: () => void
 }
@@ -41,10 +42,20 @@ function getLastAssistantFloor(): number | null {
     if (typeof window.getLastMessageId === 'function') {
       return window.getLastMessageId()
     }
+    // Fallback: 从 chat 数组找最后一条 is_user=false 的消息
+    const parent = window.parent
+    if (parent?.chat && Array.isArray(parent.chat)) {
+      for (let i = parent.chat.length - 1; i >= 0; i--) {
+        const mes = parent.chat[i]
+        // 消息结构可能为 {id, mes, is_user} 或 {id, mes, role}
+        const isUser = (mes as any).is_user === true || (mes as any).role === 'user'
+        if (!isUser && mes?.id != null && typeof mes.mes === 'string') return mes.id
+      }
+    }
     // Fallback: 从 DOM 查找
-    const parent = window.parent?.document
-    if (parent) {
-      const msgs = parent.querySelectorAll('.mes[is_user="false"]')
+    const parentDoc = parent?.document
+    if (parentDoc) {
+      const msgs = parentDoc.querySelectorAll('.mes[is_user="false"]')
       if (msgs.length) {
         const last = msgs[msgs.length - 1]
         const id = last.getAttribute('mesid')
@@ -61,20 +72,54 @@ export function getChatMessages(floorId: number): { message: string }[] {
     if (typeof window.getChatMessages === 'function') {
       return window.getChatMessages(floorId) || []
     }
-    // Fallback: 直接读 chat 对象
+    // Fallback: 直接读 chat 数组,按 id(=mesid)查找而非数组下标
     const parent = window.parent
-    if (parent?.chat && parent.chat[floorId]) {
-      return [{ message: parent.chat[floorId].mes || '' }]
+    if (parent?.chat && Array.isArray(parent.chat)) {
+      const item = parent.chat.find(m => m?.id === floorId)
+      if (item && typeof item.mes === 'string') {
+        return [{ message: item.mes }]
+      }
     }
   } catch { /* cross-origin */ }
   return []
+}
+
+const PLAYER_NAME_KEY = 'qiansha_player_name'
+
+/** 初始化玩家名:localStorage > ST 用户名 > 默认 */
+function initPlayerName(): string {
+  try {
+    const saved = localStorage.getItem(PLAYER_NAME_KEY)
+    if (saved) return saved
+    const parent = window.parent
+    const nameEl = parent?.document?.querySelector('#user_name, .user_name')
+    if (nameEl?.textContent?.trim()) return nameEl.textContent.trim()
+  } catch { /* cross-origin */ }
+  return '悠一'
+}
+
+/** 写入玩家名:localStorage + 尽力同步 ST 左上角用户名 */
+function persistPlayerName(name: string) {
+  try {
+    localStorage.setItem(PLAYER_NAME_KEY, name)
+    const parent = window.parent
+    const input = parent?.document?.querySelector('#user_name') as HTMLInputElement | null
+    if (input) {
+      input.value = name
+      input.dispatchEvent(new Event('change', { bubbles: true }))
+    } else {
+      // 兜底:写入导出面板 ? 至少保证变量层
+      const power = parent as any
+      if (power?.PowerUser?.user_name) power.PowerUser.user_name = name
+    }
+  } catch { /* cross-origin */ }
 }
 
 export function GameProvider({ children }: { children: React.ReactNode }) {
   const [viewingFloorId, setViewingFloor] = useState<number | null>(null)
   const [lastAssistantFloorId, setLastAssistant] = useState<number | null>(() => getLastAssistantFloor())
   const [isGenerating, setIsGenerating] = useState(false)
-  const [playerName, setPlayerName] = useState('悠一')
+  const [playerName, setPlayerNameState] = useState<string>(() => initPlayerName())
 
   // 定期检查最新楼层
   useEffect(() => {
@@ -99,17 +144,23 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
     return () => clearInterval(id)
   }, [lastAssistantFloorId])
 
-  // 读取玩家名
+  // 读取玩家名(从 ST 一次)
   useEffect(() => {
-    try {
-      const parent = window.parent
-      if (parent) {
-        const nameEl = parent.document?.querySelector('#user_name, .user_name')
-        if (nameEl?.textContent) {
-          setPlayerName(nameEl.textContent.trim())
+    if (playerName === '悠一') {
+      try {
+        const parent = window.parent
+        const nameEl = parent?.document?.querySelector('#user_name, .user_name')
+        if (nameEl?.textContent?.trim()) {
+          setPlayerNameState(nameEl.textContent.trim())
         }
-      }
-    } catch { /* cross-origin */ }
+      } catch { /* cross-origin */ }
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+
+  const applyPlayerName = useCallback((name: string) => {
+    setPlayerNameState(name)
+    persistPlayerName(name)
   }, [])
 
   return (
@@ -119,6 +170,7 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
       isGenerating,
       playerName,
       setViewingFloor,
+      setPlayerName: applyPlayerName,
       startGenerating: () => setIsGenerating(true),
       finishGenerating: () => setIsGenerating(false),
     }}>
