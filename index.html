@@ -2,7 +2,7 @@
 <html lang="zh-CN">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover, interactive-widget=overlays-content">
 <title>青空下的约定 · Gal 前端</title>
 </head>
 <body>
@@ -106,6 +106,7 @@ html, body { width: 100%; height: 100%; overflow: hidden; background: var(--bg-m
 .dialogue-text-cn { font-size: 16px; line-height: 1.6; color: var(--text-main); font-weight: 400; }
 .dialogue-text-cn.think { font-style: italic; color: #ced6e0; }
 .dialogue-text-cn.narration { color: var(--text-sub); }
+.dialogue-text-cn.quote { color: var(--text-jp); }
 .dialogue-footer { display: flex; justify-content: space-between; align-items: center; margin-top: 10px; }
 .quick-menu-bar { display: flex; gap: 8px; flex-wrap: wrap; }
 .quick-btn { background: none; border: none; font-size: 11px; color: var(--text-sub); cursor: pointer; padding: 2px 6px; border-radius: 4px; transition: .2s; font-family: var(--font-family); }
@@ -113,14 +114,17 @@ html, body { width: 100%; height: 100%; overflow: hidden; background: var(--bg-m
 .next-indicator { width: 10px; height: 10px; border-right: 2px solid var(--primary-pink); border-bottom: 2px solid var(--primary-pink); transform: rotate(45deg); animation: bounceNext .8s infinite alternate; }
 @keyframes bounceNext { from { transform: translateY(0) rotate(45deg); } to { transform: translateY(4px) rotate(45deg); } }
 #dialogue-idle { display: none; align-items: center; gap: 10px; font-size: 13px; color: var(--text-sub); }
+#dialogue-idle.finished { color: var(--accent-gold); border: 1px solid rgba(255, 226, 89, .35); background: rgba(255, 226, 89, .08); padding: 6px 16px; border-radius: 20px; }
+#dialogue-idle.finished .dot { display: none; }
 #dialogue-idle.typing .dot { animation: blink 1.2s infinite; }
 #dialogue-idle.typing .dot:nth-child(2) { animation-delay: .2s; }
 #dialogue-idle.typing .dot:nth-child(3) { animation-delay: .4s; }
 @keyframes blink { 0%, 100% { opacity: .2; } 50% { opacity: 1; } }
 
 /* ---------- 游戏内输入条 ---------- */
-#input-bar { position: absolute; bottom: 150px; left: 50%; transform: translateX(-50%); width: min(94%, 980px); z-index: 25; display: none; padding: 12px; }
+#input-bar { position: absolute; bottom: 150px; left: 50%; transform: translateX(-50%); width: min(94%, 980px); z-index: 25; display: none; padding: 12px; will-change: transform; }
 #input-bar.active { display: block; }
+#input-bar.keyboard-up { transition: transform .18s ease-out; }
 #input-bar textarea { width: 100%; min-height: 56px; max-height: 120px; background: rgba(255,255,255,.06); border: var(--border-glass); border-radius: var(--radius-sm); color: #fff; font-size: 14px; padding: 10px 12px; resize: none; outline: none; font-family: var(--font-family); }
 #input-bar textarea:focus { border-color: var(--primary-pink); }
 #input-bar .input-actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 8px; }
@@ -262,7 +266,7 @@ html, body { width: 100%; height: 100%; overflow: hidden; background: var(--bg-m
           <button class="quick-btn" id="btn-mask">滤镜</button>
           <button class="quick-btn" id="btn-hide-drawer" style="display:none;">状态</button>
         </div>
-        <div id="dialogue-idle" class="typing"><span style="font-size:12px;">等待回复</span><span class="dot">.</span><span class="dot">.</span><span class="dot">.</span></div>
+        <div id="dialogue-idle" class="typing"><span id="idle-text">等待回复</span><span class="dot">.</span><span class="dot">.</span><span class="dot">.</span></div>
         <div class="next-indicator" id="next-indicator"></div>
       </div>
     </div>
@@ -653,12 +657,22 @@ html, body { width: 100%; height: 100%; overflow: hidden; background: var(--bg-m
             }
             lines.push({ speaker: speaker, emotion: emotion, type: type, text: text });
           } else {
-            lines.push({ speaker: '', emotion: '', type: 'narration', text: line });
+            var quoteM2 = line.match(/^[「『“"](.+)[」』”"]$/s);
+            if (quoteM2) {
+              lines.push({ speaker: '', emotion: '', type: 'quote', text: quoteM2[1].trim() });
+            } else {
+              lines.push({ speaker: '', emotion: '', type: 'narration', text: line });
+            }
           }
         }
         if (lines.length) res.segments.push({ scene: parts[p].scene, lines: lines });
       }
       return res;
+    },
+
+    parseRaw: function (raw) {
+      if (!raw) return { segments: [], status: null, nsfw: null, achievements: [] };
+      return this.parseFloor('<content>\n' + raw + '\n</content>');
     }
   };
 
@@ -778,6 +792,7 @@ html, body { width: 100%; height: 100%; overflow: hidden; background: var(--bg-m
     nsfw: null,
     playerName: '',
     lastParsedId: -1,
+    finished: false,
     generating: false,
     epoch: 0,
     audio: null,
@@ -815,6 +830,62 @@ html, body { width: 100%; height: 100%; overflow: hidden; background: var(--bg-m
       this.render();
     },
 
+    extractStarter: function (msgs, starterId) {
+      if (!msgs || !msgs.length) return null;
+      var first = msgs[0];
+      if (!first || first.role !== 'assistant' || !first.message) return null;
+      var raw = first.message;
+      var re = new RegExp('^##\\s+' + starterId + '[^\\n]*\\n', 'm');
+      var start = raw.match(re);
+      if (!start) return null;
+      var from = start.index + start[0].length;
+      var next = raw.slice(from).search(/\n##\s+[PHU]\d|\n#\s+\S/);
+      var text = next < 0 ? raw.slice(from) : raw.slice(from, from + next);
+      text = text.trim();
+      return text || null;
+    },
+
+    playStarter: function (starterId) {
+      var msgs = Bridge.readChat();
+      var text = this.extractStarter(msgs, starterId);
+      if (!text) {
+        toast('未找到分支开场白,已载入示例剧情');
+        text = SAMPLE_FLOOR;
+      }
+      var parsed = Parser.parseRaw(text);
+      this.segments = parsed.segments;
+      this.status = parsed.status || {};
+      this.nsfw = parsed.nsfw;
+      this.lastParsedId = -1;
+      this.finished = false;
+      this.segIdx = 0;
+      this.lineIdx = -1;
+      this.applyStatus(this.status);
+      if (this.nsfw) this.renderDrawer();
+      var scene = this.bestScene(text);
+      if (scene) this.applyScene(scene);
+      this.render();
+      toast('开场白开始阅读 · 读完底部会出现「已到底」');
+    },
+
+    bestScene: function (text) {
+      if (!text) return null;
+      var lower = text.toLowerCase();
+      var best = null, bestScore = 0;
+      for (var i = 0; i < SCENE_MAP.length; i++) {
+        var score = 0;
+        for (var j = 0; j < SCENE_MAP[i].keys.length; j++) {
+          var kw = SCENE_MAP[i].keys[j];
+          if (kw.length < 2) continue;
+          var re = new RegExp(kw.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'g');
+          var mm;
+          while ((mm = re.exec(lower))) score++;
+        }
+        if (score > bestScore) { bestScore = score; best = SCENE_MAP[i].bg; }
+      }
+      return best;
+    },
+
     reconcile: debounce(function (force) {
       var msgs = Bridge.readChat();
       if (!msgs) { if (force && !Bridge.isTH) this.render(); return; }
@@ -846,14 +917,28 @@ html, body { width: 100%; height: 100%; overflow: hidden; background: var(--bg-m
           this.segIdx = 0;
           this.lineIdx = -1;
           this.lastParsedId = storyFloor.message_id;
+          this.finished = false;
         }
         if (achievements.length) {
           for (var q = 0; q < achievements.length; q++) toast('成就解锁 <achievement ' + achievements[q] + '>');
         }
       } else {
-        this.segments = [];
-        this.segIdx = -1;
-        this.lineIdx = -1;
+        var lastAI = null;
+        for (var t = msgs.length - 1; t >= 0; t--) {
+          var tm = msgs[t];
+          if (tm.role === 'assistant' && tm.message && tm.message_id !== 0) { lastAI = tm; break; }
+        }
+        if (lastAI && lastAI.message_id !== this.lastParsedId && this.lastParsedId !== -1) {
+          var rawParsed = Parser.parseRaw(lastAI.message);
+          if (rawParsed.segments.length) {
+            this.segments = rawParsed.segments;
+            this.segIdx = 0;
+            this.lineIdx = -1;
+            this.lastParsedId = lastAI.message_id;
+            this.finished = false;
+            toast('AI 回复未按 gal 格式,已按原文显示');
+          }
+        }
       }
 
       if (status) this.applyStatus(status);
@@ -943,7 +1028,7 @@ html, body { width: 100%; height: 100%; overflow: hidden; background: var(--bg-m
       $('text-jp').textContent = jp;
       var cnEl = $('text-cn');
       cnEl.textContent = cn;
-      cnEl.className = 'dialogue-text-cn ' + (page.type === 'think' ? 'think' : (page.type === 'narration' ? 'narration' : ''));
+      cnEl.className = 'dialogue-text-cn ' + (page.type === 'think' ? 'think' : (page.type === 'narration' ? 'narration' : (page.type === 'quote' ? 'quote' : '')));
     },
 
     renderSprite: function (speaker, emotion) {
@@ -1007,15 +1092,35 @@ html, body { width: 100%; height: 100%; overflow: hidden; background: var(--bg-m
         this.render();
         return;
       }
+      this.finished = true;
       this.showIdle();
+      this.openInput();
+    },
+
+    openInput: function () {
+      if (this.generating) return;
+      $('input-bar').classList.add('active');
+      $('gal-input').focus();
     },
 
     showIdle: function () {
       $('next-indicator').style.display = 'none';
       var idle = $('dialogue-idle');
+      var text = $('idle-text');
       idle.style.display = 'flex';
-      if (this.generating) idle.classList.add('typing');
-      else idle.classList.remove('typing');
+      if (this.generating) {
+        idle.classList.remove('finished');
+        idle.classList.add('typing');
+        text.textContent = '等待回复';
+      } else if (this.finished) {
+        idle.classList.remove('typing');
+        idle.classList.add('finished');
+        text.textContent = '— 已到底 · 请点击「输入」开始行动 —';
+      } else {
+        idle.classList.remove('finished');
+        idle.classList.remove('typing');
+        text.textContent = '—';
+      }
       $('dialogue-main').classList.add('idle');
     },
 
@@ -1241,24 +1346,14 @@ html, body { width: 100%; height: 100%; overflow: hidden; background: var(--bg-m
       });
     },
 
-    startGameWithStarter: function (tl, st) {
+startGameWithStarter: function (tl, st) {
       var overlay = $('wizard-flow');
       overlay.classList.add('fade-leave');
       setTimeout(function () { overlay.style.display = 'none'; }, 300);
 
-      var prompt = '我要开始「' + tl.title.split(' · ')[0] + '」的剧情分支: ' + st.id + '「' + st.title + '」。请从这条分支的开场结尾直接续写剧情。';
       Gal.playerName = $('player-name-input').value.trim() || Gal.playerName;
       localStorage.setItem('qiansha_player_name', Gal.playerName);
-      Gal.generating = true;
-      Gal.showIdle();
-      $('hud-generating').style.display = 'inline-block';
-
-      Bridge.send(prompt).then(function (ok) {
-        if (!ok) {
-          Gal.generating = false;
-          $('hud-generating').style.display = 'none';
-        }
-      });
+      Gal.playStarter(st.id);
       setTimeout(function () {
         Gal.updateFullscreenHint();
       }, 600);
@@ -1296,6 +1391,7 @@ html, body { width: 100%; height: 100%; overflow: hidden; background: var(--bg-m
     ta.value = '';
     $('input-bar').classList.remove('active');
     Gal.generating = true;
+    Gal.finished = false;
     Gal.showIdle();
     $('hud-generating').style.display = 'inline-block';
     Bridge.send(text).then(function (ok) {
@@ -1402,10 +1498,37 @@ html, body { width: 100%; height: 100%; overflow: hidden; background: var(--bg-m
     });
   }
 
+  function bindViewport() {
+    var vv = window.visualViewport;
+    if (!vv) return;
+    var anchor = 150;
+    function adjust() {
+      var shift = Math.max(0, window.innerHeight - vv.height);
+      var bar = $('input-bar');
+      if (shift > 0) {
+        bar.classList.add('keyboard-up');
+        bar.style.transform = 'translateX(-50%) translateY(' + (-(shift - anchor)) + 'px)';
+      } else {
+        bar.classList.remove('keyboard-up');
+        bar.style.transform = '';
+      }
+    }
+    vv.addEventListener('resize', adjust);
+    vv.addEventListener('scroll', adjust);
+  }
+
   function bindBridge() {
     Bridge.bindEvents({
       message: function () { Gal.generating = false; $('hud-generating').style.display = 'none'; Gal.reconcile(); },
-      chat: function () { Gal.epoch++; setTimeout(function () { Gal.reconcile(true); }, 300); },
+      chat: function () {
+        Gal.epoch++;
+        Gal.segments = [];
+        Gal.segIdx = -1;
+        Gal.lineIdx = -1;
+        Gal.finished = false;
+        Gal.lastParsedId = -1;
+        setTimeout(function () { Gal.reconcile(true); }, 300);
+      },
       genStart: function () {
         Gal.generating = true;
         $('hud-generating').style.display = 'inline-block';
@@ -1426,6 +1549,7 @@ html, body { width: 100%; height: 100%; overflow: hidden; background: var(--bg-m
     Phone.init(pd);
     bindUI();
     bindBridge();
+    bindViewport();
     Gal.boot();
     Gal.updateFullscreenHint();
     setInterval(function () { Gal.updateFullscreenHint(); }, 2000);
