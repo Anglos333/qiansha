@@ -852,7 +852,7 @@ html, body { width: 100%; height: 100%; overflow: hidden; background: var(--bg-m
         toast('未找到分支开场白,已载入示例剧情');
         text = SAMPLE_FLOOR;
       }
-      var parsed = Parser.parseRaw(text);
+      var parsed = /<content>/i.test(text) ? Parser.parseFloor(text) : Parser.parseRaw(text);
       this.segments = parsed.segments;
       this.status = parsed.status || {};
       this.nsfw = parsed.nsfw;
