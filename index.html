@@ -1,0 +1,1442 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<title>青空下的约定 · Gal 前端</title>
+</head>
+<body>
+<style>
+:root {
+  --bg-main: #101426;
+  --bg-glass: rgba(16, 20, 38, 0.68);
+  --bg-glass-heavy: rgba(10, 13, 26, 0.92);
+  --bg-glass-card: rgba(25, 32, 58, 0.55);
+  --primary-pink: #FF758C;
+  --primary-purple: #A18CD1;
+  --accent-cyan: #4FACFE;
+  --accent-gold: #FFE259;
+  --accent-green: #43E97B;
+  --text-main: #F0F4F8;
+  --text-sub: rgba(240, 244, 248, 0.65);
+  --text-dim: rgba(240, 244, 248, 0.40);
+  --text-jp: #D4C7F9;
+  --border-glass: 1px solid rgba(255, 255, 255, 0.12);
+  --border-glow: 1px solid rgba(255, 117, 140, 0.4);
+  --shadow-glass: 0 8px 32px 0 rgba(0, 0, 0, 0.5);
+  --glow-pink: 0 0 15px rgba(255, 117, 140, 0.4);
+  --glow-purple: 0 0 20px rgba(161, 140, 209, 0.35);
+  --radius-sm: 8px;
+  --radius-md: 14px;
+  --radius-lg: 22px;
+  --blur-val: blur(16px);
+  --font-family: -apple-system, "PingFang SC", "Microsoft YaHei", "Hiragino Sans", "Meiryo", sans-serif;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
+html, body { width: 100%; height: 100%; overflow: hidden; background: var(--bg-main); font-family: var(--font-family); color: var(--text-main); }
+#gal-root { position: relative; width: 100%; height: 100%; background: radial-gradient(circle at center, #1b2038 0%, #0a0d18 100%); overflow: hidden; }
+.fade-enter { animation: fadeIn .4s cubic-bezier(.16,1,.3,1) forwards; }
+.fade-leave { animation: fadeOut .3s cubic-bezier(.16,1,.3,1) forwards; }
+@keyframes fadeIn { from { opacity: 0; transform: scale(.98); } to { opacity: 1; transform: scale(1); } }
+@keyframes fadeOut { from { opacity: 1; transform: scale(1); } to { opacity: 0; transform: scale(1.02); } }
+.glass-panel { background: var(--bg-glass); backdrop-filter: var(--blur-val); -webkit-backdrop-filter: var(--blur-val); border: var(--border-glass); box-shadow: var(--shadow-glass); border-radius: var(--radius-md); }
+.btn-action { background: linear-gradient(135deg, rgba(255,117,140,.2) 0%, rgba(161,140,209,.2) 100%); border: var(--border-glass); color: var(--text-main); padding: 10px 20px; border-radius: var(--radius-sm); cursor: pointer; font-size: 14px; font-weight: 500; transition: all .25s ease; display: inline-flex; align-items: center; justify-content: center; gap: 8px; font-family: var(--font-family); }
+.btn-action:hover { border-color: var(--primary-pink); box-shadow: var(--glow-pink); transform: translateY(-2px); }
+.btn-action:disabled { opacity: .5; cursor: not-allowed; transform: none; box-shadow: none; }
+
+/* ---------- 预览模式横幅 ---------- */
+#preview-banner { position: absolute; top: 0; left: 0; right: 0; z-index: 90; padding: 8px 16px; background: rgba(255, 226, 89, .15); border-bottom: 1px solid var(--accent-gold); color: var(--accent-gold); font-size: 12px; text-align: center; display: none; }
+
+/* ---------- 开场向导 ---------- */
+.wizard-overlay { position: absolute; inset: 0; z-index: 80; display: flex; align-items: center; justify-content: center; background: rgba(8, 10, 20, .85); backdrop-filter: blur(20px); }
+.wizard-card { width: min(92%, 680px); max-height: 88%; padding: 32px; border: var(--border-glow); text-align: center; overflow-y: auto; }
+.wizard-title { font-size: 26px; font-weight: 700; margin-bottom: 8px; background: linear-gradient(90deg, var(--primary-pink), var(--primary-purple)); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+.wizard-subtitle { font-size: 13px; color: var(--text-sub); margin-bottom: 20px; line-height: 1.6; }
+.step-content { display: none; }
+.step-content.active { display: block; }
+.input-field { width: 80%; max-width: 320px; padding: 12px 16px; background: rgba(255,255,255,.05); border: var(--border-glass); border-radius: var(--radius-sm); color: #fff; font-size: 16px; outline: none; margin: 16px auto; display: block; text-align: center; transition: all .3s; font-family: var(--font-family); }
+.input-field:focus { border-color: var(--primary-pink); box-shadow: var(--glow-pink); }
+.timeline-grid, .starter-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; margin: 16px 0; max-height: 320px; overflow-y: auto; }
+.card-select-item { padding: 14px; background: var(--bg-glass-card); border: var(--border-glass); border-radius: var(--radius-md); cursor: pointer; transition: all .25s; text-align: left; }
+.card-select-item:hover { border-color: var(--primary-purple); transform: scale(1.02); box-shadow: var(--glow-purple); }
+.card-select-item h4 { font-size: 14px; color: var(--primary-pink); margin-bottom: 4px; }
+.card-select-item p { font-size: 12px; color: var(--text-sub); line-height: 1.4; }
+.step-actions { display: flex; justify-content: center; gap: 16px; margin-top: 12px; flex-wrap: wrap; }
+.wizard-note { font-size: 11px; color: var(--text-dim); margin-top: 14px; line-height: 1.7; }
+
+/* ---------- 背景与立绘层 ---------- */
+#cg-layer { position: absolute; inset: 0; z-index: 1; background-size: cover; background-position: center; transition: background-image .8s cubic-bezier(.4,0,.2,1); }
+#nsfw-mask { position: absolute; inset: 0; z-index: 3; background: rgba(0,0,0,.72); backdrop-filter: blur(14px); display: none; }
+#nsfw-mask.active { display: block; }
+#sprite-layer { position: absolute; inset: 0; z-index: 2; display: flex; justify-content: center; align-items: flex-end; pointer-events: none; padding-bottom: 150px; }
+.sprite-card { display: flex; flex-direction: column; align-items: center; gap: 8px; transition: all .4s ease; }
+.sprite-avatar { width: 150px; height: 150px; border-radius: 50%; border: 3px solid var(--primary-pink); background: linear-gradient(160deg, #2a3152, #151a30); background-size: cover; background-position: center top; box-shadow: 0 0 30px rgba(0,0,0,.6), var(--glow-pink); }
+.sprite-name { font-size: 13px; font-weight: 700; letter-spacing: 2px; background: rgba(0,0,0,.45); padding: 4px 14px; border-radius: 20px; border: var(--border-glass); }
+.sprite-emotion { font-size: 11px; padding: 2px 12px; border-radius: 20px; background: rgba(255,117,140,.18); border: 1px solid rgba(255,117,140,.5); color: var(--primary-pink); }
+
+/* ---------- 顶部 HUD ---------- */
+#hud-bar { position: absolute; top: 12px; left: 16px; right: 16px; z-index: 10; min-height: 44px; padding: 8px 14px; display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+.hud-tags { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.hud-tag-item { font-size: 11px; padding: 3px 10px; border-radius: 20px; background: rgba(255,255,255,.08); border: var(--border-glass); color: var(--text-sub); white-space: nowrap; }
+.hud-tag-item b { color: var(--accent-cyan); margin-left: 4px; font-weight: 600; }
+.hud-tag-item .gold { color: var(--accent-gold); }
+.hud-tag-item .pink { color: var(--primary-pink); }
+#hud-generating { display: none; font-size: 11px; color: var(--accent-green); padding: 3px 10px; border-radius: 20px; border: 1px solid rgba(67,233,123,.4); background: rgba(67,233,123,.1); animation: pulse 1.2s infinite alternate; }
+@keyframes pulse { from { opacity: .5; } to { opacity: 1; } }
+
+/* ---------- 右侧状态抽屉 ---------- */
+#affection-drawer { position: absolute; top: 70px; right: 16px; z-index: 10; width: 220px; padding: 14px; transition: transform .3s ease; }
+#affection-drawer.collapsed { transform: translateX(240px); }
+.drawer-row { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
+.char-avatar-mini { width: 44px; height: 44px; border-radius: 50%; border: 2px solid var(--primary-pink); background-size: cover; background-position: center top; background-color: #2a3152; flex-shrink: 0; }
+.drawer-name { font-size: 13px; font-weight: 600; }
+.drawer-relation { font-size: 10px; color: var(--primary-pink); }
+.drawer-label { font-size: 11px; color: var(--text-dim); margin: 8px 0 4px; }
+.val-bar-bg { width: 100%; height: 6px; background: rgba(255,255,255,.1); border-radius: 3px; overflow: hidden; margin-top: 6px; }
+.val-bar-fill { height: 100%; width: 70%; background: linear-gradient(90deg, var(--primary-pink), var(--primary-purple)); transition: width .5s ease; }
+.drawer-text { font-size: 11px; color: var(--text-sub); line-height: 1.5; margin-top: 6px; }
+.drawer-toggle { position: absolute; top: 70px; right: 16px; z-index: 10; font-size: 11px; color: var(--text-sub); background: rgba(0,0,0,.35); border: var(--border-glass); border-radius: 12px; padding: 4px 8px; cursor: pointer; }
+.drawer-toggle:hover { color: var(--primary-pink); }
+
+/* ---------- 底部对话框 ---------- */
+#dialogue-container { position: absolute; bottom: 16px; left: 50%; transform: translateX(-50%); width: min(94%, 980px); z-index: 20; }
+.nameplate { position: absolute; top: -18px; left: 32px; background: linear-gradient(135deg, var(--primary-pink), var(--primary-purple)); color: #fff; font-size: 13px; font-weight: 700; padding: 4px 18px; border-radius: 20px; box-shadow: var(--glow-pink); letter-spacing: 1px; }
+.dialogue-main { padding: 30px 36px 16px 36px; min-height: 132px; display: flex; flex-direction: column; justify-content: space-between; cursor: pointer; position: relative; }
+.dialogue-sub-jp { font-size: 13px; color: var(--text-jp); margin-bottom: 4px; min-height: 18px; }
+.dialogue-text-cn { font-size: 16px; line-height: 1.6; color: var(--text-main); font-weight: 400; }
+.dialogue-text-cn.think { font-style: italic; color: #ced6e0; }
+.dialogue-text-cn.narration { color: var(--text-sub); }
+.dialogue-footer { display: flex; justify-content: space-between; align-items: center; margin-top: 10px; }
+.quick-menu-bar { display: flex; gap: 8px; flex-wrap: wrap; }
+.quick-btn { background: none; border: none; font-size: 11px; color: var(--text-sub); cursor: pointer; padding: 2px 6px; border-radius: 4px; transition: .2s; font-family: var(--font-family); }
+.quick-btn:hover { color: var(--primary-pink); background: rgba(255,255,255,.05); }
+.next-indicator { width: 10px; height: 10px; border-right: 2px solid var(--primary-pink); border-bottom: 2px solid var(--primary-pink); transform: rotate(45deg); animation: bounceNext .8s infinite alternate; }
+@keyframes bounceNext { from { transform: translateY(0) rotate(45deg); } to { transform: translateY(4px) rotate(45deg); } }
+#dialogue-idle { display: none; align-items: center; gap: 10px; font-size: 13px; color: var(--text-sub); }
+#dialogue-idle.typing .dot { animation: blink 1.2s infinite; }
+#dialogue-idle.typing .dot:nth-child(2) { animation-delay: .2s; }
+#dialogue-idle.typing .dot:nth-child(3) { animation-delay: .4s; }
+@keyframes blink { 0%, 100% { opacity: .2; } 50% { opacity: 1; } }
+
+/* ---------- 游戏内输入条 ---------- */
+#input-bar { position: absolute; bottom: 150px; left: 50%; transform: translateX(-50%); width: min(94%, 980px); z-index: 25; display: none; padding: 12px; }
+#input-bar.active { display: block; }
+#input-bar textarea { width: 100%; min-height: 56px; max-height: 120px; background: rgba(255,255,255,.06); border: var(--border-glass); border-radius: var(--radius-sm); color: #fff; font-size: 14px; padding: 10px 12px; resize: none; outline: none; font-family: var(--font-family); }
+#input-bar textarea:focus { border-color: var(--primary-pink); }
+#input-bar .input-actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 8px; }
+
+/* ---------- 小手机系统 ---------- */
+#phone-wrapper { position: absolute; right: 24px; bottom: 24px; z-index: 50; width: 320px; height: 540px; background: #000; border-radius: 36px; border: 4px solid #2d3436; box-shadow: 0 20px 50px rgba(0,0,0,.8); display: none; flex-direction: column; overflow: hidden; }
+#phone-wrapper.active { display: flex; animation: slideUp .3s cubic-bezier(.16,1,.3,1); }
+@keyframes slideUp { from { transform: translateY(100px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+.phone-notch { height: 22px; background: #000; width: 100%; display: flex; justify-content: center; align-items: center; }
+.phone-speaker { width: 40px; height: 4px; background: #333; border-radius: 2px; }
+.phone-screen { flex: 1; background: #161b2e; display: flex; flex-direction: column; overflow: hidden; position: relative; }
+.phone-bg { position: absolute; inset: 0; background-size: cover; background-position: center; opacity: .18; pointer-events: none; }
+.phone-header { padding: 10px 14px; background: rgba(255,255,255,.05); font-size: 13px; font-weight: 600; display: flex; justify-content: space-between; align-items: center; z-index: 1; }
+.phone-header .back-btn { background: none; border: none; color: var(--text-sub); cursor: pointer; font-size: 13px; font-family: var(--font-family); }
+.phone-header .back-btn:hover { color: var(--primary-pink); }
+.contact-list { flex: 1; overflow-y: auto; padding: 8px; z-index: 1; }
+.contact-card { display: flex; gap: 10px; align-items: center; padding: 10px; border-radius: var(--radius-sm); cursor: pointer; transition: .2s; }
+.contact-card:hover { background: rgba(255,255,255,.05); }
+.contact-avatar { width: 38px; height: 38px; border-radius: 50%; background-size: cover; background-position: center top; background-color: #4a5568; border: 1px solid rgba(255,255,255,.15); flex-shrink: 0; }
+.contact-info { flex: 1; min-width: 0; }
+.contact-info .c-name { font-size: 12px; font-weight: 600; color: #fff; }
+.contact-info .c-hint { font-size: 10px; color: var(--text-sub); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.contact-status { font-size: 10px; color: var(--accent-green); flex-shrink: 0; }
+.chat-thread { flex: 1; overflow-y: auto; padding: 12px; display: flex; flex-direction: column; gap: 8px; z-index: 1; }
+.chat-bubble { max-width: 78%; padding: 8px 12px; border-radius: 14px; font-size: 12px; line-height: 1.5; }
+.chat-bubble.them { align-self: flex-start; background: rgba(255,255,255,.08); border-bottom-left-radius: 4px; }
+.chat-bubble.me { align-self: flex-end; background: linear-gradient(135deg, rgba(255,117,140,.55), rgba(161,140,209,.55)); border-bottom-right-radius: 4px; }
+.chat-input-row { display: flex; gap: 8px; padding: 10px; z-index: 1; }
+.chat-input-row input { flex: 1; background: rgba(255,255,255,.08); border: var(--border-glass); border-radius: 20px; color: #fff; font-size: 12px; padding: 8px 14px; outline: none; font-family: var(--font-family); }
+.chat-input-row input:focus { border-color: var(--primary-pink); }
+.chat-input-row .chat-send { background: linear-gradient(135deg, var(--primary-pink), var(--primary-purple)); border: none; color: #fff; border-radius: 20px; padding: 8px 16px; cursor: pointer; font-size: 12px; font-family: var(--font-family); }
+.music-panel { flex: 1; display: flex; flex-direction: column; z-index: 1; overflow: hidden; }
+.music-now { text-align: center; padding: 18px 12px; }
+.music-now .m-title { font-size: 15px; font-weight: 700; color: #fff; margin-bottom: 4px; }
+.music-now .m-artist { font-size: 11px; color: var(--text-sub); }
+.music-controls { display: flex; justify-content: center; gap: 20px; padding: 10px; }
+.music-btn { background: none; border: 1px solid rgba(255,255,255,.15); color: #fff; width: 40px; height: 40px; border-radius: 50%; cursor: pointer; font-size: 14px; transition: .2s; font-family: var(--font-family); }
+.music-btn:hover { border-color: var(--primary-pink); box-shadow: var(--glow-pink); }
+.music-btn.play-btn { background: linear-gradient(135deg, var(--primary-pink), var(--primary-purple)); border: none; width: 52px; height: 52px; font-size: 16px; }
+.music-list { flex: 1; overflow-y: auto; padding: 8px 10px; }
+.music-item { display: flex; gap: 10px; align-items: center; padding: 8px 10px; border-radius: var(--radius-sm); cursor: pointer; transition: .2s; }
+.music-item:hover { background: rgba(255,255,255,.05); }
+.music-item.active { background: rgba(255,117,140,.12); }
+.music-item .m-info { flex: 1; min-width: 0; }
+.music-item .m-info .m-t { font-size: 12px; color: #fff; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.music-item .m-info .m-a { font-size: 10px; color: var(--text-dim); }
+.music-item .m-play { font-size: 12px; color: var(--primary-pink); }
+.phone-tabs { display: flex; z-index: 1; border-top: 1px solid rgba(255,255,255,.08); }
+.phone-tab { flex: 1; text-align: center; padding: 10px 0; font-size: 11px; color: var(--text-sub); cursor: pointer; background: none; border: none; font-family: var(--font-family); }
+.phone-tab.active { color: var(--primary-pink); border-top: 2px solid var(--primary-pink); }
+
+/* ---------- LOG 回看 ---------- */
+#log-modal { position: absolute; inset: 0; z-index: 60; display: none; background: rgba(8,10,20,.92); backdrop-filter: blur(14px); flex-direction: column; }
+#log-modal.active { display: flex; }
+.log-header { padding: 14px 20px; display: flex; justify-content: space-between; align-items: center; border-bottom: var(--border-glass); }
+.log-header h3 { font-size: 15px; }
+.log-close { background: none; border: none; color: var(--text-sub); cursor: pointer; font-size: 16px; font-family: var(--font-family); }
+.log-body { flex: 1; overflow-y: auto; padding: 14px 20px; }
+.log-entry { margin-bottom: 18px; }
+.log-entry .log-floor { font-size: 11px; color: var(--text-dim); margin-bottom: 6px; }
+.log-entry .log-content { font-size: 13px; color: var(--text-sub); line-height: 1.7; white-space: pre-wrap; }
+
+/* ---------- Toast ---------- */
+#toast-area { position: absolute; top: 64px; left: 50%; transform: translateX(-50%); z-index: 95; display: flex; flex-direction: column; gap: 8px; align-items: center; pointer-events: none; }
+.gal-toast { background: var(--bg-glass-heavy); border: var(--border-glow); color: var(--text-main); font-size: 13px; padding: 10px 20px; border-radius: 12px; box-shadow: var(--glow-pink); animation: toastIn .3s ease; }
+@keyframes toastIn { from { opacity: 0; transform: translateY(-10px); } to { opacity: 1; transform: translateY(0); } }
+
+/* ---------- 全屏提示 ---------- */
+#fullscreen-hint { position: absolute; top: 60px; right: 16px; z-index: 30; font-size: 11px; color: var(--accent-gold); background: rgba(0,0,0,.45); border: 1px solid rgba(255,226,89,.4); border-radius: 12px; padding: 5px 12px; display: none; cursor: pointer; }
+#fullscreen-hint:hover { background: rgba(255,226,89,.15); }
+
+/* ---------- 移动端适配 ---------- */
+@media (max-width: 768px) {
+  #dialogue-container { width: 96%; bottom: 10px; }
+  .dialogue-main { padding: 24px 18px 12px 18px; }
+  .sprite-avatar { width: 110px; height: 110px; }
+  #sprite-layer { padding-bottom: 120px; }
+  #affection-drawer { display: none; }
+  .drawer-toggle { display: none; }
+  #phone-wrapper { right: 0; bottom: 0; width: 100%; height: 100%; border-radius: 0; border: none; }
+  .hud-tag-item { font-size: 10px; padding: 2px 8px; }
+  #input-bar { bottom: 110px; }
+}
+</style>
+
+<div id="gal-root">
+  <div id="preview-banner">预览模式:未检测到 SillyTavern / TavernHelper 环境,展示示例剧情。真实游玩时前端由角色卡自动加载。</div>
+
+  <div id="cg-layer"></div>
+  <div id="nsfw-mask"></div>
+  <div id="sprite-layer"></div>
+
+  <div id="hud-bar" class="glass-panel">
+    <div class="hud-tags">
+      <div class="hud-tag-item">学段: <b id="hud-grade">—</b></div>
+      <div class="hud-tag-item">时间: <b id="hud-time">—</b></div>
+      <div class="hud-tag-item">地点: <b id="hud-location">—</b></div>
+    </div>
+    <div class="hud-tags">
+      <div class="hud-tag-item">目标: <b id="hud-quest">—</b></div>
+      <div id="hud-generating">生成中…</div>
+      <button class="btn-action" style="padding: 3px 12px; font-size: 11px;" id="btn-fullscreen">全屏</button>
+    </div>
+  </div>
+
+  <button class="drawer-toggle" id="drawer-toggle">状态 ▸</button>
+  <div id="affection-drawer" class="glass-panel">
+    <div class="drawer-row">
+      <div class="char-avatar-mini" id="focus-avatar"></div>
+      <div>
+        <div class="drawer-name" id="focus-name">—</div>
+        <div class="drawer-relation" id="focus-relation">—</div>
+      </div>
+    </div>
+    <div class="drawer-label">羁绊</div>
+    <div class="val-bar-bg"><div class="val-bar-fill" id="focus-bar"></div></div>
+    <div class="drawer-label">H 对象</div>
+    <div class="drawer-text" id="focus-nsfw">暂无</div>
+    <div class="drawer-label">未来事件</div>
+    <div class="drawer-text" id="focus-event">—</div>
+    <div class="drawer-label">目标进度</div>
+    <div class="drawer-text" id="focus-progress">暂无</div>
+  </div>
+
+  <div id="fullscreen-hint">点击「全屏」进入沉浸模式(隐藏酒馆界面)</div>
+
+  <div id="dialogue-container">
+    <div class="nameplate" id="speaker-name" style="display:none;">旁白</div>
+    <div class="glass-panel dialogue-main" id="dialogue-main">
+      <div>
+        <div class="dialogue-sub-jp" id="text-jp"></div>
+        <div class="dialogue-text-cn" id="text-cn">—</div>
+      </div>
+      <div class="dialogue-footer">
+        <div class="quick-menu-bar">
+          <button class="quick-btn" id="btn-phone">手机</button>
+          <button class="quick-btn" id="btn-input">输入</button>
+          <button class="quick-btn" id="btn-log">LOG</button>
+          <button class="quick-btn" id="btn-mask">滤镜</button>
+          <button class="quick-btn" id="btn-hide-drawer" style="display:none;">状态</button>
+        </div>
+        <div id="dialogue-idle" class="typing"><span style="font-size:12px;">等待回复</span><span class="dot">.</span><span class="dot">.</span><span class="dot">.</span></div>
+        <div class="next-indicator" id="next-indicator"></div>
+      </div>
+    </div>
+  </div>
+
+  <div id="input-bar" class="glass-panel">
+    <textarea id="gal-input" placeholder="说点什么…(Enter 发送, Shift+Enter 换行)"></textarea>
+    <div class="input-actions">
+      <button class="btn-action" id="btn-input-close" style="padding: 6px 14px; font-size: 12px;">取消</button>
+      <button class="btn-action" id="btn-input-send" style="padding: 6px 14px; font-size: 12px;">发送</button>
+    </div>
+  </div>
+
+  <div id="phone-wrapper">
+    <div class="phone-notch"><div class="phone-speaker"></div></div>
+    <div class="phone-screen">
+      <div class="phone-bg" id="phone-bg"></div>
+      <div class="phone-header">
+        <span id="phone-title">LINER Chat</span>
+        <button id="btn-phone-close" style="background:none; border:none; color:#fff; cursor:pointer; font-size:14px;">✕</button>
+      </div>
+      <div id="phone-contacts" class="contact-list"></div>
+      <div id="phone-chat" class="chat-thread" style="display:none;"></div>
+      <div id="phone-music" class="music-panel" style="display:none;">
+        <div class="music-now">
+          <div class="m-title" id="music-title">未播放</div>
+          <div class="m-artist" id="music-artist"></div>
+        </div>
+        <div class="music-controls">
+          <button class="music-btn" id="music-prev">⏮</button>
+          <button class="music-btn play-btn" id="music-play">▶</button>
+          <button class="music-btn" id="music-next">⏭</button>
+        </div>
+        <div class="music-list" id="music-list"></div>
+      </div>
+      <div class="chat-input-row" id="phone-chat-input" style="display:none;">
+        <input type="text" id="phone-msg" placeholder="输入消息…" maxlength="120">
+        <button class="chat-send" id="phone-send">发送</button>
+      </div>
+      <div class="phone-tabs">
+        <button class="phone-tab active" data-phone-tab="contacts">联系人</button>
+        <button class="phone-tab" data-phone-tab="music">音乐</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="log-modal">
+    <div class="log-header"><h3>剧情回看 LOG</h3><button class="log-close" id="btn-log-close">✕</button></div>
+    <div class="log-body" id="log-body"></div>
+  </div>
+
+  <div id="toast-area"></div>
+
+  <div id="wizard-flow" class="wizard-overlay">
+    <div class="glass-panel wizard-card fade-enter">
+      <div id="step-title" class="step-content active">
+        <div class="wizard-title">与炮友系青梅竹马打情骂俏的日常</div>
+        <div class="wizard-subtitle">A Daily Youth Campus Visual Novel<br>跨学段青春恋爱喜剧 · 小学篇 / 高中篇 / 大学篇</div>
+        <div class="step-actions">
+          <button class="btn-action" style="font-size: 15px; padding: 12px 32px;" id="btn-start-game">开始游戏</button>
+          <button class="btn-action" id="btn-wizard-fullscreen" style="padding: 12px 24px;">进入全屏</button>
+        </div>
+        <div class="wizard-note">进入全屏后酒馆原生界面会被自动隐藏,获得最佳沉浸体验。</div>
+      </div>
+
+      <div id="step-name" class="step-content">
+        <div class="wizard-title">玩家身份登记</div>
+        <div class="wizard-subtitle">请输入你的角色姓名(后续剧情中以此称呼;酒馆 user 角色设定优先)</div>
+        <input type="text" id="player-name-input" class="input-field" maxlength="12" />
+        <div class="step-actions">
+          <button class="btn-action" id="btn-name-back">上一步</button>
+          <button class="btn-action" id="btn-name-confirm">确认进入篇章选择</button>
+        </div>
+      </div>
+
+      <div id="step-timeline" class="step-content">
+        <div class="wizard-title">选择剧本时间线</div>
+        <div class="wizard-subtitle">不同的时期拥有完全不同的剧情分支与角色状态</div>
+        <div class="timeline-grid" id="timeline-selector-container"></div>
+        <div class="step-actions">
+          <button class="btn-action" id="btn-timeline-back">返回修改名字</button>
+        </div>
+        <div class="wizard-note">提示:建议配合世界书使用,只开启对应时间线的世界书条目(小学篇 PX / 高中篇 HX / 大学篇 UX)。</div>
+      </div>
+
+      <div id="step-starter" class="step-content">
+        <div class="wizard-title" id="starter-title">选择开场分支</div>
+        <div class="wizard-subtitle">选择这一时间线下的具体切入情境</div>
+        <div class="starter-grid" id="starter-selector-container"></div>
+        <div class="step-actions">
+          <button class="btn-action" id="btn-starter-back">返回重选时间线</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<audio id="gal-audio" style="display:none;"></audio>
+
+<script>
+(function () {
+  'use strict';
+
+  /* ============ 常量与数据 ============ */
+
+  var CDN_BASE = 'https://cdn.jsdelivr.net/gh/Anglos333/qiansha@master';
+  var PREVIEW_NAME = '中村悠一';
+
+  var EMOTIONS = ['默认', '生气', '开心', '伤心', '嫌弃', '吃醋', '害羞', '害怕', '惊讶'];
+  var EMOTION_COLOR = {
+    '默认': 'rgba(79,172,254,.75)',
+    '生气': 'rgba(255,107,107,.75)',
+    '开心': 'rgba(255,226,89,.75)',
+    '伤心': 'rgba(140,160,255,.75)',
+    '嫌弃': 'rgba(150,170,190,.75)',
+    '吃醋': 'rgba(255,117,140,.75)',
+    '害羞': 'rgba(255,145,200,.75)',
+    '害怕': 'rgba(140,190,255,.75)',
+    '惊讶': 'rgba(255,196,90,.75)'
+  };
+
+  var TIMELINES = [
+    {
+      id: 'elementary', title: '小学篇 · 蝉鸣微风',
+      desc: '片濑小学的少年日常,朦胧的初恋与半熟的心动。',
+      starters: [
+        { id: 'P1', title: '偶然发现的神秘杂志,和千纱在房间里的游戏' },
+        { id: 'P2', title: '远足还没出发,我的零食就差点少了一袋' },
+        { id: 'P3', title: '逃跑失败!不想和女生牵手的我,被温柔老师抓去一对一特训' },
+        { id: 'P4', title: '去邻居姐姐家蹭空调,却翻出了奇怪的粉色玩具?' },
+        { id: 'P5', title: '夏日露营去尿尿,意外撞见叔叔在帮阿姨检查身体' },
+        { id: 'P6', title: '彩花姐家的走廊尽头藏着不得了的东西' }
+      ]
+    },
+    {
+      id: 'highschool', title: '高中篇 · 樱落长街',
+      desc: '湘南高校的恋爱喜剧,同桌羁绊与校舍天台的悸动。',
+      starters: [
+        { id: 'H1', title: '放学后,与青梅竹马在凉亭的小互动' },
+        { id: 'H2', title: '在保健室装病,被看起来像初中生的老师逮住了' },
+        { id: 'H3', title: '那个小学老师的身材,果然还是犯规级别' },
+        { id: 'H4', title: '在漫画喫茶店里和青梅竹马SEX,她聊起了3P' },
+        { id: 'H5', title: '海边泳装回,对有男朋友的井上阳葵出手吧' },
+        { id: 'H6', title: '夏夜的院子、星空和邻家大姐姐' },
+        { id: 'H7', title: '辣妹高木绫发起了直球调戏' },
+        { id: 'H8', title: '即将引退的学生会长白鸟明日香' },
+        { id: 'H9', title: '满脑粉色泡泡的一年级后辈灯山雪,她A了上来!' },
+        { id: 'H10', title: '即将开始的修学旅行!和妹妹加奈的夜晚交流' }
+      ]
+    },
+    {
+      id: 'college', title: '大学篇 · 独居物语',
+      desc: '京都大学的慵懒青春,大人与孩子夹缝中的自由。',
+      starters: [
+        { id: 'U1', title: '搬家后的全新开始!即将开始的大学新生活' },
+        { id: 'U2', title: '关于新生说明会邻座的关西少女,以及那抹若隐若现的黑色肩带' },
+        { id: 'U3', title: '神似明日香前辈的背影!果然还是认错人了……' },
+        { id: 'U4', title: '明明是初次见面,你却叫了别人的名字' },
+        { id: 'U5', title: '关于深夜在研究室用能量棒投喂濒死女助教并被指定供品这件事' },
+        { id: 'U6', title: '那位曾教会我大人世界的表姐,如今用店长的身份请我吃饭' },
+        { id: 'U7', title: '驻轮场不该出现小学同学这种剧情展开' },
+        { id: 'U8', title: '那年的时间胶囊和温柔老师的微笑' },
+        { id: 'U9', title: '京都的秋日,意外的访客与熟悉的身影' }
+      ]
+    }
+  ];
+
+  var CAST = {
+    '染川千纱': { name: '千纱', color: '#FF758C' },
+    '千纱': { name: '千纱', color: '#FF758C' },
+    '加奈': { name: '加奈', color: '#FFB26B' },
+    '井上阳葵': { name: '阳葵', color: '#FF9F43' },
+    '阳葵': { name: '阳葵', color: '#FF9F43' },
+    '高木绫': { name: '绫', color: '#E056FD' },
+    '绫': { name: '绫', color: '#E056FD' },
+    '白鸟明日香': { name: '明日香', color: '#A18CD1' },
+    '明日香': { name: '明日香', color: '#A18CD1' },
+    '灯山雪': { name: '雪', color: '#4FACFE' },
+    '雪': { name: '雪', color: '#4FACFE' },
+    '安谷彩花': { name: '彩花', color: '#FF8FA3' },
+    '彩花': { name: '彩花', color: '#FF8FA3' },
+    '四宫雪乃': { name: '雪乃', color: '#7ED6DF' },
+    '雪乃': { name: '雪乃', color: '#7ED6DF' },
+    '冴川凛子': { name: '凛子', color: '#6C5CE7' },
+    '凛子': { name: '凛子', color: '#6C5CE7' },
+    '三船诗织': { name: '诗织', color: '#FF7675' },
+    '诗织': { name: '诗织', color: '#FF7675' },
+    '天海理菜': { name: '理菜', color: '#55EFC4' },
+    '理菜': { name: '理菜', color: '#55EFC4' },
+    '水濑璃音': { name: '璃音', color: '#81ECEC' },
+    '璃音': { name: '璃音', color: '#81ECEC' },
+    '水濑花音': { name: '花音', color: '#74B9FF' },
+    '花音': { name: '花音', color: '#74B9FF' },
+    '柊柚叶': { name: '柚叶', color: '#FD79A8' },
+    '柚叶': { name: '柚叶', color: '#FD79A8' }
+  };
+
+  var FALLBACK_BGS = [
+    'https://files.catbox.moe/r08d2g.jpg',
+    'https://files.catbox.moe/c3qnwf.jpg',
+    'https://files.catbox.moe/hx3w9g.jpg',
+    'https://files.catbox.moe/8ro986.jpg',
+    'https://files.catbox.moe/frcl2b.jpg',
+    'https://files.catbox.moe/90nlol.jpg',
+    'https://files.catbox.moe/0vj486.jpg',
+    'https://files.catbox.moe/nytecs.jpg'
+  ];
+
+  var SCENE_MAP = [
+    { keys: ['家', '房间', '客厅', '卧室', '玄关', '浴室', '厕所', '厨房', '院子', '庭院', '别墅'], bg: FALLBACK_BGS[0] },
+    { keys: ['学校', '教室', '校舍', '走廊', '天台', '保健室', '体育馆', '图书室', '图书', '食堂', '社团', '学生会'], bg: FALLBACK_BGS[1] },
+    { keys: ['神社', '公园', '河岸', '河边', '河川', '桥'], bg: FALLBACK_BGS[2] },
+    { keys: ['海边', '海滩', '沙滩', '泳装', '夏夜', '星空', '露营', '游泳池', '泳池'], bg: FALLBACK_BGS[3] },
+    { keys: ['咖啡', '喫茶', '漫画', '餐吧', '商店', '超市', '便利店', '书店'], bg: FALLBACK_BGS[4] },
+    { keys: ['大学', '研究室', '图书馆', '京都', '吉田'], bg: FALLBACK_BGS[5] },
+    { keys: ['修学', '旅行', '旅馆', '温泉', '车站', '电车站'], bg: FALLBACK_BGS[6] },
+    { keys: ['操场', '运动', '文化祭', '校庆', '典礼', '仪式'], bg: FALLBACK_BGS[7] }
+  ];
+
+  var FALLBACK_PHONE = {
+    user: { name: PREVIEW_NAME, avatar: '' },
+    characters: [
+      { name: '染川千纱', nickname: '千纱', avatar: 'https://files.catbox.moe/arh2ub.JPG', status: '在线', hint: '笨蛋,明天别迟到了!' },
+      { name: '加奈', nickname: '加奈', avatar: '', status: '离线', hint: '哥哥是大笨蛋' }
+    ],
+    music: [
+      { title: 'Cupid', artist: 'FIFTY FIFTY', url: 'https://files.catbox.moe/zx01oj.mp3' },
+      { title: '春日影', artist: 'MyGO!!!!!', url: 'https://files.catbox.moe/8i9f9c.mp3' },
+      { title: 'One Last Kiss', artist: '宇多田ヒカル', url: 'https://files.catbox.moe/iq4gp4.mp3' }
+    ]
+  };
+
+  var PHONE_REPLIES = [
+    '嗯?怎么啦',
+    '……笨蛋,忙完就去找你',
+    '放学等我一下,有话跟你说',
+    '你又在想什么奇怪的事吧',
+    '……嗯,知道了',
+    '下次记得请我吃粗点心',
+    '早点休息,别熬夜了',
+    '真是的,拿你没办法'
+  ];
+
+  var SAMPLE_FLOOR = [
+    '<content>',
+    '[scene:高中篇/凉亭]',
+    '放学后的凉亭,夕阳把云层染成粉红色,千纱背对着我坐在长椅上。',
+    '染川千纱[开心]:"ねえ、見てこれ|呐,看这个,我捡到了一片四叶草哦"',
+    '她转过身来,指尖捏着一片小小的四叶草,眼睛里亮晶晶的。',
+    '染川千纱[默认]:"ふふ、おまけに今日の宿題、手伝ってくれるでしょ|嘻嘻,顺便今天的作业,你会帮我做的吧?"',
+    '*她在说这句话的时候,悄悄往我这边挪了挪,肩膀轻轻碰了上来。*',
+    '[scene:高中篇/校门口]',
+    '夕阳拉长了两道影子,千纱在校门口停下脚步。',
+    '染川千纱[害羞]:"じゃあまた明日|那,明天见。不准迟到哦"',
+    '<achievement>10</achievement>',
+    '<status>',
+    '学段：HX高中 二年级',
+    '时间：2026年5月14日 周四 17:20',
+    '地点：藤泽市 湘南高校 校门口',
+    'H对象：暂无',
+    '未来事件：体育祭',
+    '目标：帮千纱完成作业',
+    '目标进度：- 已答应帮忙',
+    '</status>',
+    '</content>'
+  ].join('\n');
+
+  /* ============ 工具 ============ */
+
+  function $(id) { return document.getElementById(id); }
+  function el(tag, cls, text) {
+    var n = document.createElement(tag);
+    if (cls) n.className = cls;
+    if (text !== undefined && text !== null) n.textContent = text;
+    return n;
+  }
+  function esc(s) {
+    var d = document.createElement('div');
+    d.textContent = String(s == null ? '' : s);
+    return d.innerHTML;
+  }
+  function debounce(fn, ms) {
+    var t = null;
+    return function () {
+      var args = arguments, self = this;
+      if (t) clearTimeout(t);
+      t = setTimeout(function () { fn.apply(self, args); }, ms);
+    };
+  }
+  function toast(text) {
+    var area = $('toast-area');
+    var t = el('div', 'gal-toast', text);
+    area.appendChild(t);
+    setTimeout(function () { t.classList.add('fade-leave'); setTimeout(function () { t.remove(); }, 320); }, 2600);
+  }
+  function hostWindow() {
+    try { if (window.parent && window.parent !== window && window.parent.document) return window.parent; } catch (e) {}
+    return window;
+  }
+  function hostDocument() {
+    try { return hostWindow().document || document; } catch (e) { return document; }
+  }
+  function isFullscreen() {
+    try {
+      var d = hostDocument();
+      if (d.fullscreenElement || d.webkitFullscreenElement) return true;
+      if (window.frameElement && (window.frameElement.matches(':fullscreen') || window.frameElement.matches(':-webkit-full-screen'))) return true;
+    } catch (e) {}
+    return false;
+  }
+
+  /* ============ 解析器 ============ */
+
+  var Parser = {
+    parseStatus: function (raw) {
+      var data = {};
+      raw.split('\n').forEach(function (line) {
+        var idx = line.search(/[:：]/);
+        if (idx > 0) {
+          var k = line.slice(0, idx).trim();
+          var v = line.slice(idx + 1).trim();
+          if (k) data[k] = v;
+        }
+      });
+      return data;
+    },
+
+    parseFloor: function (raw) {
+      var res = { segments: [], status: null, nsfw: null, achievements: [] };
+      if (!raw) return res;
+
+      var statusMatch = raw.match(/<status>([\s\S]*?)<\/status>/i);
+      if (statusMatch) res.status = this.parseStatus(statusMatch[1]);
+
+      var nsfwMatch = raw.match(/\[nsfw:([^:\]]+):([^\]]+)\]/i);
+      if (nsfwMatch) res.nsfw = { char: nsfwMatch[1].trim(), stage: nsfwMatch[2].trim() };
+
+      var achRe = /<achievement>\s*(\d+)\s*<\/achievement>/gi;
+      var am;
+      while ((am = achRe.exec(raw))) res.achievements.push(am[1]);
+
+      var contentMatch = raw.match(/<content>([\s\S]*?)<\/content>/i);
+      if (!contentMatch) return res;
+      var body = contentMatch[1]
+        .replace(/<status>[\s\S]*?<\/status>/gi, '')
+        .replace(/<achievement>[\s\S]*?<\/achievement>/gi, '')
+        .replace(/<StatusPlaceHolderImpl\s*\/?>/gi, '');
+
+      var sceneRe = /\[scene:([^\]]+)\]/gi;
+      var sceneMatches = [];
+      var sm;
+      while ((sm = sceneRe.exec(body))) sceneMatches.push(sm);
+
+      var parts = [];
+      if (sceneMatches.length === 0) {
+        parts.push({ scene: null, text: body });
+      } else {
+        var lastIdx = 0, lastScene = null;
+        for (var i = 0; i < sceneMatches.length; i++) {
+          var m = sceneMatches[i];
+          var pre = body.slice(lastIdx, m.index);
+          if (pre.trim()) parts.push({ scene: lastScene, text: pre });
+          lastIdx = m.index + m[0].length;
+          lastScene = m[1].trim();
+        }
+        var tail = body.slice(lastIdx);
+        parts.push({ scene: lastScene, text: tail });
+      }
+
+      for (var p = 0; p < parts.length; p++) {
+        var lines = [];
+        var rawLines = parts[p].text.split('\n');
+        for (var l = 0; l < rawLines.length; l++) {
+          var line = rawLines[l].trim();
+          if (!line) continue;
+          var m2 = line.match(/^([^\[:：]+?)(?:\[(.*?)\])?[:：]\s*(.+)$/);
+          if (m2) {
+            var speaker = m2[1].trim();
+            var emotion = (m2[2] || '默认').trim();
+            var bodyText = m2[3].trim();
+            var type = 'say';
+            var text = bodyText;
+            var thinkM = bodyText.match(/^\*(.*)\*$/s);
+            if (thinkM) { type = 'think'; text = thinkM[1].trim(); }
+            else {
+              var quoteM = text.match(/^[“"](.*)[”"]$/s);
+              if (quoteM) text = quoteM[1].trim();
+            }
+            lines.push({ speaker: speaker, emotion: emotion, type: type, text: text });
+          } else {
+            lines.push({ speaker: '', emotion: '', type: 'narration', text: line });
+          }
+        }
+        if (lines.length) res.segments.push({ scene: parts[p].scene, lines: lines });
+      }
+      return res;
+    }
+  };
+
+  /* ============ ST 桥接 ============ */
+
+  var Bridge = {
+    isTH: false,
+
+    detect: function () {
+      this.isTH = typeof getChatMessages === 'function' || (typeof window.parent !== 'undefined' && typeof window.parent.getChatMessages === 'function');
+      return this.isTH;
+    },
+
+    readChat: function () {
+      try {
+        if (typeof getChatMessages === 'function') return getChatMessages('0-') || [];
+      } catch (e) {}
+      try {
+        var host = hostWindow();
+        if (typeof host.getChatMessages === 'function') return host.getChatMessages('0-') || [];
+      } catch (e) {}
+      return null;
+    },
+
+    send: function (text) {
+      var self = this;
+      return new Promise(function (resolve) {
+        if (typeof createChatMessages === 'function' && typeof triggerSlash === 'function') {
+          createChatMessages([{ role: 'user', message: text }])
+            .then(function () {
+              return triggerSlash('/trigger');
+            })
+            .then(function () { resolve(true); })
+            .catch(function () { resolve(self.sendFallback(text)); });
+        } else {
+          resolve(self.sendFallback(text));
+        }
+      });
+    },
+
+    sendFallback: function (text) {
+      try {
+        var doc = hostDocument();
+        var ta = doc.querySelector('#send_textarea');
+        var btn = doc.querySelector('#send_but');
+        if (ta && btn) {
+          ta.value = text;
+          ta.dispatchEvent(new Event('input', { bubbles: true }));
+          btn.click();
+          return true;
+        }
+      } catch (e) {}
+      toast('无法发送:未检测到可用发送接口');
+      return false;
+    },
+
+    getPhoneData: function () {
+      var pd = null;
+      try {
+        if (typeof getAllVariables === 'function') {
+          var all = getAllVariables();
+          if (all && all.phone_data) pd = all.phone_data;
+        }
+      } catch (e) {}
+      if (!pd) {
+        try {
+          if (typeof getVariables === 'function') {
+            var v = getVariables({ type: 'chat' });
+            if (v && v.phone_data) pd = v.phone_data;
+          }
+        } catch (e) {}
+      }
+      return pd;
+    },
+
+    getPersonaName: function () {
+      try {
+        var host = hostWindow();
+        if (host.SillyTavern && host.SillyTavern.getContext) {
+          var ctx = host.SillyTavern.getContext();
+          if (ctx && ctx.name2) return ctx.name2;
+        }
+      } catch (e) {}
+      return null;
+    },
+
+    bindEvents: function (handlers) {
+      var events = null;
+      try { events = window.tavern_events || hostWindow().tavern_events; } catch (e) {}
+      if (!events) return;
+      var on = null;
+      try { on = window.eventOn || hostWindow().eventOn; } catch (e) {}
+      if (typeof on !== 'function') return;
+
+      var map = [
+        [events.MESSAGE_RECEIVED, 'message'],
+        [events.MESSAGE_UPDATED, 'message'],
+        [events.CHAT_CHANGED, 'chat'],
+        [events.GENERATION_STARTED, 'genStart'],
+        [events.GENERATION_ENDED, 'genEnd'],
+        [events.GENERATION_STOPPED, 'genEnd']
+      ];
+      for (var i = 0; i < map.length; i++) {
+        if (!map[i][0]) continue;
+        try { on(map[i][0], handlers[map[i][1]]); } catch (e) {}
+      }
+    }
+  };
+
+  /* ============ Gal 引擎 ============ */
+
+  var Gal = {
+    segments: [],
+    segIdx: -1,
+    lineIdx: -1,
+    status: {},
+    nsfw: null,
+    playerName: '',
+    lastParsedId: -1,
+    generating: false,
+    epoch: 0,
+    audio: null,
+    audioIdx: -1,
+    phoneChats: {},
+    phoneReplyIdx: {},
+    currentPhone: null,
+
+    boot: function () {
+      var name = Bridge.getPersonaName();
+      if (!name) {
+        try {
+          var pd = this.phoneData;
+          if (pd && pd.user && pd.user.name) name = pd.user.name;
+        } catch (e) {}
+      }
+      this.playerName = name || localStorage.getItem('qiansha_player_name') || PREVIEW_NAME;
+      $('player-name-input').value = this.playerName;
+
+      if (!Bridge.isTH) {
+        $('preview-banner').style.display = 'block';
+        this.injectSample();
+      }
+      this.applyStatus({});
+      this.reconcile(true);
+    },
+
+    injectSample: function () {
+      var parsed = Parser.parseFloor(SAMPLE_FLOOR);
+      this.segments = parsed.segments;
+      this.status = parsed.status || {};
+      this.nsfw = parsed.nsfw;
+      this.segIdx = 0;
+      this.lineIdx = -1;
+      this.render();
+    },
+
+    reconcile: debounce(function (force) {
+      var msgs = Bridge.readChat();
+      if (!msgs) { if (force && !Bridge.isTH) this.render(); return; }
+
+      var epoch = ++this.epoch;
+      var storyFloor = null;
+      for (var i = msgs.length - 1; i >= 0; i--) {
+        var m = msgs[i];
+        if (m.role === 'assistant' && m.message && /<content>/i.test(m.message)) { storyFloor = m; break; }
+      }
+
+      var status = null, nsfw = null, achievements = [];
+      for (var k = 0; k < msgs.length; k++) {
+        var mk = msgs[k];
+        if (mk.role !== 'assistant' || !mk.message || !/<content>/i.test(mk.message)) continue;
+        var p = Parser.parseFloor(mk.message);
+        if (p.status) status = p.status;
+        if (p.nsfw) nsfw = p.nsfw;
+        if (mk.message_id > this.lastParsedId) {
+          for (var a = 0; a < p.achievements.length; a++) achievements.push(p.achievements[a]);
+        }
+      }
+      if (epoch !== this.epoch) return;
+
+      if (storyFloor) {
+        if (storyFloor.message_id !== this.lastParsedId) {
+          var parsed = Parser.parseFloor(storyFloor.message);
+          this.segments = parsed.segments;
+          this.segIdx = 0;
+          this.lineIdx = -1;
+          this.lastParsedId = storyFloor.message_id;
+        }
+        if (achievements.length) {
+          for (var q = 0; q < achievements.length; q++) toast('成就解锁 <achievement ' + achievements[q] + '>');
+        }
+      } else {
+        this.segments = [];
+        this.segIdx = -1;
+        this.lineIdx = -1;
+      }
+
+      if (status) this.applyStatus(status);
+      if (nsfw) {
+        this.nsfw = nsfw;
+        this.renderDrawer();
+      }
+      this.render();
+    }, 400),
+
+    applyStatus: function (s) {
+      this.status = s || {};
+      $('hud-grade').textContent = this.status['学段'] || '—';
+      $('hud-time').textContent = this.status['时间'] || '—';
+      $('hud-location').textContent = this.status['地点'] || '—';
+      $('hud-quest').textContent = this.status['目标'] || '—';
+      this.renderDrawer();
+    },
+
+    renderDrawer: function () {
+      var s = this.status || {};
+      var focus = this.nsfw ? this.nsfw.char : (s['H对象'] && s['H对象'] !== '暂无' ? s['H对象'].replace(/^H/, '') : '染川千纱');
+      var cast = CAST[focus] || { name: focus, color: '#A18CD1' };
+      var avatar = this.avatarOf(focus);
+      $('focus-name').textContent = focus;
+      $('focus-relation').textContent = this.nsfw ? 'H 进行中 · ' + this.nsfw.stage : '青梅竹马 / 羁绊 Lv.3';
+      $('focus-avatar').style.backgroundImage = avatar ? "url('" + avatar + "')" : '';
+      $('focus-nsfw').textContent = this.nsfw ? this.nsfw.char + ' · ' + this.nsfw.stage : '暂无';
+      $('focus-event').textContent = s['未来事件'] || '—';
+      $('focus-progress').textContent = s['目标进度'] || '暂无';
+      var bar = $('focus-bar');
+      if (this.nsfw) bar.style.width = '85%'; else bar.style.width = '70%';
+      bar.style.background = 'linear-gradient(90deg, ' + (cast.color || '#FF758C') + ', ' + cast.color + '66)';
+    },
+
+    avatarOf: function (name) {
+      if (!name) return '';
+      if (name === this.playerName || name === '{{user}}') {
+        if (this.phoneData && this.phoneData.user && this.phoneData.user.avatar) return this.phoneData.user.avatar;
+        return '';
+      }
+      if (this.phoneData && this.phoneData.characters) {
+        for (var i = 0; i < this.phoneData.characters.length; i++) {
+          var c = this.phoneData.characters[i];
+          if (c.name === name || c.nickname === name) return c.avatar || '';
+        }
+      }
+      return '';
+    },
+
+    currentPage: function () {
+      if (this.segIdx < 0 || this.segIdx >= this.segments.length) return null;
+      var seg = this.segments[this.segIdx];
+      if (this.lineIdx < 0 || this.lineIdx >= seg.lines.length) return null;
+      return seg.lines[this.lineIdx];
+    },
+
+    render: function () {
+      var page = this.currentPage();
+      if (!page) {
+        $('speaker-name').style.display = 'none';
+        $('text-jp').textContent = '';
+        $('text-cn').textContent = '';
+        this.showIdle();
+        return;
+      }
+      this.hideIdle();
+
+      var seg = this.segments[this.segIdx];
+      if (seg.scene) this.applyScene(seg.scene);
+
+      if (page.speaker) {
+        $('speaker-name').style.display = 'block';
+        $('speaker-name').textContent = page.speaker;
+        this.renderSprite(page.speaker, page.emotion);
+      } else {
+        $('speaker-name').style.display = 'none';
+        this.clearSprite();
+      }
+
+      var jp = '', cn = page.text;
+      if (page.type !== 'narration' && page.text.indexOf('|') >= 0) {
+        var sp = page.text.split('|');
+        jp = sp[0].trim();
+        cn = sp.slice(1).join('|').trim();
+      }
+      $('text-jp').textContent = jp;
+      var cnEl = $('text-cn');
+      cnEl.textContent = cn;
+      cnEl.className = 'dialogue-text-cn ' + (page.type === 'think' ? 'think' : (page.type === 'narration' ? 'narration' : ''));
+    },
+
+    renderSprite: function (speaker, emotion) {
+      var layer = $('sprite-layer');
+      layer.innerHTML = '';
+      var cast = CAST[speaker] || {};
+      var avatar = this.avatarOf(speaker) || '';
+      var card = el('div', 'sprite-card');
+      var av = el('div', 'sprite-avatar');
+      if (avatar) av.style.backgroundImage = "url('" + avatar + "')";
+      av.style.borderColor = cast.color || 'var(--primary-pink)';
+      var nm = el('div', 'sprite-name', speaker);
+      nm.style.borderColor = (cast.color || 'var(--primary-pink)') + '88';
+      card.appendChild(av);
+      card.appendChild(nm);
+      if (emotion && EMOTIONS.indexOf(emotion) >= 0) {
+        var em = el('div', 'sprite-emotion', emotion);
+        em.style.borderColor = EMOTION_COLOR[emotion] || 'rgba(255,117,140,.5)';
+        em.style.color = '#fff';
+        em.style.background = (EMOTION_COLOR[emotion] || 'rgba(255,117,140,.18)') + '33';
+        card.appendChild(em);
+      }
+      layer.appendChild(card);
+      layer.classList.remove('fade-enter');
+      void layer.offsetWidth;
+      layer.classList.add('fade-enter');
+    },
+
+    clearSprite: function () {
+      $('sprite-layer').innerHTML = '';
+    },
+
+    applyScene: function (sceneKey) {
+      if (!sceneKey) return;
+      var bg = this.sceneBg(sceneKey);
+      if (bg) $('cg-layer').style.backgroundImage = "url('" + bg + "')";
+    },
+
+    sceneBg: function (sceneKey) {
+      var key = sceneKey.toLowerCase();
+      for (var i = 0; i < SCENE_MAP.length; i++) {
+        for (var j = 0; j < SCENE_MAP[i].keys.length; j++) {
+          if (key.indexOf(SCENE_MAP[i].keys[j].toLowerCase()) >= 0) return SCENE_MAP[i].bg;
+        }
+      }
+      return null;
+    },
+
+    advance: function () {
+      if (this.generating) return;
+      var seg = this.segments[this.segIdx];
+      if (!seg) return;
+      if (this.lineIdx + 1 < seg.lines.length) {
+        this.lineIdx++;
+        this.render();
+        return;
+      }
+      if (this.segIdx + 1 < this.segments.length) {
+        this.segIdx++;
+        this.lineIdx = 0;
+        this.render();
+        return;
+      }
+      this.showIdle();
+    },
+
+    showIdle: function () {
+      $('next-indicator').style.display = 'none';
+      var idle = $('dialogue-idle');
+      idle.style.display = 'flex';
+      if (this.generating) idle.classList.add('typing');
+      else idle.classList.remove('typing');
+      $('dialogue-main').classList.add('idle');
+    },
+
+    hideIdle: function () {
+      $('next-indicator').style.display = 'block';
+      $('dialogue-idle').style.display = 'none';
+    },
+
+    toggleFullscreen: function () {
+      var host = hostWindow();
+      var doc = hostDocument();
+      try {
+        var fe = window.frameElement;
+        if (fe && typeof fe.requestFullscreen === 'function') {
+          if (!doc.fullscreenElement && !doc.webkitFullscreenElement) {
+            fe.requestFullscreen().catch(function () { this.toggleFullscreenFallback(); }.bind(this));
+          } else {
+            if (doc.exitFullscreen) doc.exitFullscreen().catch(function () {});
+            else if (doc.webkitExitFullscreen) doc.webkitExitFullscreen();
+          }
+          return;
+        }
+      } catch (e) {}
+      this.toggleFullscreenFallback();
+    },
+
+    toggleFullscreenFallback: function () {
+      var doc = hostDocument();
+      try {
+        if (!doc.fullscreenElement && !doc.webkitFullscreenElement) {
+          if (doc.documentElement.requestFullscreen) doc.documentElement.requestFullscreen().catch(function () {});
+          else if (doc.documentElement.webkitRequestFullscreen) doc.documentElement.webkitRequestFullscreen();
+        } else {
+          if (doc.exitFullscreen) doc.exitFullscreen().catch(function () {});
+          else if (doc.webkitExitFullscreen) doc.webkitExitFullscreen();
+        }
+      } catch (e) {}
+    },
+
+    updateFullscreenHint: function () {
+      var hint = $('fullscreen-hint');
+      if (!Bridge.isTH) { hint.style.display = 'none'; return; }
+      if (isFullscreen()) hint.style.display = 'none';
+      else hint.style.display = 'block';
+    }
+  };
+
+  /* ============ 手机系统 ============ */
+
+  var Phone = {
+    contacts: [],
+    music: [],
+    init: function (phoneData) {
+      this.contacts = (phoneData && phoneData.characters && phoneData.characters.length)
+        ? phoneData.characters.map(function (c) { return { name: c.name || c.nickname || '未知', nickname: c.nickname || '', avatar: c.avatar || '', status: c.onlineStyle ? '在线' : '离线', hint: c.onlineStyle || '' }; })
+        : FALLBACK_PHONE.characters.slice();
+      this.music = (phoneData && phoneData.music && phoneData.music.length) ? phoneData.music : FALLBACK_PHONE.music;
+      if (phoneData && phoneData.user && phoneData.user.phoneBg) $('phone-bg').style.backgroundImage = "url('" + phoneData.user.phoneBg + "')";
+      else if (FALLBACK_BGS[1]) $('phone-bg').style.backgroundImage = "url('" + FALLBACK_BGS[1] + "')";
+      this.renderContacts();
+      this.renderMusic();
+    },
+    renderContacts: function () {
+      var list = $('phone-contacts');
+      list.innerHTML = '';
+      var self = this;
+      this.contacts.forEach(function (c) {
+        var item = el('div', 'contact-card');
+        var av = el('div', 'contact-avatar');
+        if (c.avatar) av.style.backgroundImage = "url('" + c.avatar + "')";
+        var info = el('div', 'contact-info');
+        info.appendChild(el('div', 'c-name', c.name));
+        info.appendChild(el('div', 'c-hint', c.hint));
+        var st = el('div', 'contact-status', c.status);
+        item.appendChild(av); item.appendChild(info); item.appendChild(st);
+        item.addEventListener('click', function () { self.openChat(c); });
+        list.appendChild(item);
+      });
+    },
+    openChat: function (c) {
+      this.currentPhone = c;
+      $('phone-contacts').style.display = 'none';
+      $('phone-music').style.display = 'none';
+      $('phone-chat-input').style.display = 'flex';
+      $('phone-chat').style.display = 'flex';
+      $('phone-title').textContent = c.name;
+      if (!this.phoneChats[c.name]) {
+        this.phoneChats[c.name] = [];
+        this.phoneReplyIdx[c.name] = 0;
+        this.addBubble(c.name, '你终于想起来找我了?', 'them');
+      }
+      this.renderChat(c.name);
+    },
+    renderChat: function (name) {
+      var box = $('phone-chat');
+      box.innerHTML = '';
+      var msgs = this.phoneChats[name] || [];
+      for (var i = 0; i < msgs.length; i++) {
+        box.appendChild(el('div', 'chat-bubble ' + msgs[i].side, msgs[i].text));
+      }
+      box.scrollTop = box.scrollHeight;
+    },
+    addBubble: function (name, text, side) {
+      if (!this.phoneChats[name]) this.phoneChats[name] = [];
+      this.phoneChats[name].push({ text: text, side: side });
+    },
+    sendMsg: function () {
+      var input = $('phone-msg');
+      var text = input.value.trim();
+      if (!text || !this.currentPhone) return;
+      var name = this.currentPhone.name;
+      this.addBubble(name, text, 'me');
+      input.value = '';
+      this.renderChat(name);
+      var idx = this.phoneReplyIdx[name] || 0;
+      var reply = PHONE_REPLIES[idx % PHONE_REPLIES.length];
+      this.phoneReplyIdx[name] = idx + 1;
+      var self = this;
+      setTimeout(function () { self.addBubble(name, reply, 'them'); self.renderChat(name); }, 500 + Math.random() * 600);
+    },
+    back: function () {
+      this.currentPhone = null;
+      $('phone-chat').style.display = 'none';
+      $('phone-chat-input').style.display = 'none';
+      $('phone-music').style.display = 'none';
+      $('phone-contacts').style.display = 'block';
+      $('phone-title').textContent = 'LINER Chat';
+      this.renderContacts();
+    },
+    renderMusic: function () {
+      var list = $('music-list');
+      list.innerHTML = '';
+      var self = this;
+      this.music.forEach(function (m, i) {
+        var item = el('div', 'music-item');
+        var info = el('div', 'm-info');
+        info.appendChild(el('div', 'm-t', m.title));
+        info.appendChild(el('div', 'm-a', m.artist || ''));
+        item.appendChild(info);
+        item.appendChild(el('div', 'm-play', '▶'));
+        item.addEventListener('click', function () { self.play(i); });
+        list.appendChild(item);
+      });
+    },
+    play: function (idx) {
+      if (idx < 0 || idx >= this.music.length) return;
+      this.audioIdx = idx;
+      var m = this.music[idx];
+      $('music-title').textContent = m.title;
+      $('music-artist').textContent = m.artist || '';
+      $('music-play').textContent = '⏸';
+      if (!Gal.audio) Gal.audio = $('gal-audio');
+      Gal.audio.src = m.url;
+      Gal.audio.play().catch(function () { $('music-play').textContent = '▶'; });
+      var items = document.querySelectorAll('#music-list .music-item');
+      for (var i = 0; i < items.length; i++) items[i].classList.toggle('active', i === idx);
+    },
+    togglePlay: function () {
+      if (this.audioIdx < 0) {
+        if (this.music.length) this.play(0);
+        return;
+      }
+      if (Gal.audio.paused) {
+        Gal.audio.play().catch(function () {});
+        $('music-play').textContent = '⏸';
+      } else {
+        Gal.audio.pause();
+        $('music-play').textContent = '▶';
+      }
+    },
+    next: function () {
+      if (!this.music.length) return;
+      this.play((this.audioIdx + 1) % this.music.length);
+    },
+    prev: function () {
+      if (!this.music.length) return;
+      this.play((this.audioIdx - 1 + this.music.length) % this.music.length);
+    }
+  };
+
+  /* ============ 开场向导 ============ */
+
+  var Wizard = {
+    userName: '',
+    selectedTimeline: null,
+
+    goToStep: function (stepId) {
+      var steps = document.querySelectorAll('.step-content');
+      for (var i = 0; i < steps.length; i++) steps[i].classList.remove('active');
+      $(stepId).classList.add('active');
+    },
+
+    renderTimelines: function () {
+      var container = $('timeline-selector-container');
+      container.innerHTML = '';
+      var self = this;
+      TIMELINES.forEach(function (tl) {
+        var card = el('div', 'card-select-item');
+        card.appendChild(el('h4', '', tl.title));
+        card.appendChild(el('p', '', tl.desc));
+        card.addEventListener('click', function () { self.selectTimeline(tl); });
+        container.appendChild(card);
+      });
+    },
+
+    selectTimeline: function (tl) {
+      this.selectedTimeline = tl;
+      this.renderStarters(tl);
+      $('starter-title').textContent = tl.title + ' · 选择开场分支';
+      this.goToStep('step-starter');
+    },
+
+    renderStarters: function (tl) {
+      var container = $('starter-selector-container');
+      container.innerHTML = '';
+      var self = this;
+      tl.starters.forEach(function (st) {
+        var card = el('div', 'card-select-item');
+        card.appendChild(el('h4', '', st.id + '「' + st.title + '」'));
+        card.appendChild(el('p', '', '点击开始此分支的剧情'));
+        card.addEventListener('click', function () { self.startGameWithStarter(tl, st); });
+        container.appendChild(card);
+      });
+    },
+
+    startGameWithStarter: function (tl, st) {
+      var overlay = $('wizard-flow');
+      overlay.classList.add('fade-leave');
+      setTimeout(function () { overlay.style.display = 'none'; }, 300);
+
+      var prompt = '我要开始「' + tl.title.split(' · ')[0] + '」的剧情分支: ' + st.id + '「' + st.title + '」。请从这条分支的开场结尾直接续写剧情。';
+      Gal.playerName = $('player-name-input').value.trim() || Gal.playerName;
+      localStorage.setItem('qiansha_player_name', Gal.playerName);
+      Gal.generating = true;
+      Gal.showIdle();
+      $('hud-generating').style.display = 'inline-block';
+
+      Bridge.send(prompt).then(function (ok) {
+        if (!ok) {
+          Gal.generating = false;
+          $('hud-generating').style.display = 'none';
+        }
+      });
+      setTimeout(function () {
+        Gal.updateFullscreenHint();
+      }, 600);
+    }
+  };
+
+  /* ============ LOG 回看 ============ */
+
+  function renderLog() {
+    var msgs = Bridge.readChat();
+    var body = $('log-body');
+    body.innerHTML = '';
+    if (!msgs) {
+      body.appendChild(el('div', 'log-entry', '当前环境无法读取聊天记录。'));
+      return;
+    }
+    for (var i = 0; i < msgs.length; i++) {
+      var m = msgs[i];
+      if (m.role !== 'assistant' || !m.message) continue;
+      if (m.message_id === 0) continue;
+      if (!/<content>/i.test(m.message)) continue;
+      var entry = el('div', 'log-entry');
+      entry.appendChild(el('div', 'log-floor', '楼层 #' + m.message_id + ' · ' + (m.name || '助手')));
+      entry.appendChild(el('div', 'log-content', m.message.replace(/<status>[\s\S]*?<\/status>/gi, '[状态栏已折叠]').replace(/<content>/gi, '').replace(/<\/content>/gi, '')));
+      body.appendChild(entry);
+    }
+  }
+
+  /* ============ 输入条 ============ */
+
+  function sendGalInput() {
+    var ta = $('gal-input');
+    var text = ta.value.trim();
+    if (!text || Gal.generating) return;
+    ta.value = '';
+    $('input-bar').classList.remove('active');
+    Gal.generating = true;
+    Gal.showIdle();
+    $('hud-generating').style.display = 'inline-block';
+    Bridge.send(text).then(function (ok) {
+      if (!ok) {
+        Gal.generating = false;
+        $('hud-generating').style.display = 'none';
+        Gal.hideIdle();
+      }
+    });
+  }
+
+  /* ============ 初始化与事件绑定 ============ */
+
+  function bindUI() {
+    $('btn-start-game').addEventListener('click', function () { Wizard.goToStep('step-name'); });
+    $('btn-wizard-fullscreen').addEventListener('click', function () { Gal.toggleFullscreen(); });
+    $('btn-name-back').addEventListener('click', function () { Wizard.goToStep('step-title'); });
+    $('btn-name-confirm').addEventListener('click', function () {
+      var val = $('player-name-input').value.trim();
+      if (val) Gal.playerName = val;
+      Wizard.userName = Gal.playerName;
+      Wizard.renderTimelines();
+      Wizard.goToStep('step-timeline');
+    });
+    $('btn-timeline-back').addEventListener('click', function () { Wizard.goToStep('step-name'); });
+    $('btn-starter-back').addEventListener('click', function () { Wizard.goToStep('step-timeline'); });
+
+    $('dialogue-main').addEventListener('click', function () { Gal.advance(); });
+    $('btn-fullscreen').addEventListener('click', function () { Gal.toggleFullscreen(); });
+    $('fullscreen-hint').addEventListener('click', function () { Gal.toggleFullscreen(); });
+
+    $('drawer-toggle').addEventListener('click', function () {
+      var d = $('affection-drawer');
+      d.classList.toggle('collapsed');
+      this.textContent = d.classList.contains('collapsed') ? '状态 ▸' : '状态 ◂';
+    });
+
+    $('btn-phone').addEventListener('click', function () {
+      $('phone-wrapper').classList.add('active');
+      Phone.renderContacts();
+    });
+    $('btn-phone-close').addEventListener('click', function () {
+      $('phone-wrapper').classList.remove('active');
+      if (Gal.audio) Gal.audio.pause();
+      $('music-play').textContent = '▶';
+    });
+    $('phone-send').addEventListener('click', function () { Phone.sendMsg(); });
+    $('phone-msg').addEventListener('keydown', function (e) {
+      if (e.key === 'Enter') { e.preventDefault(); Phone.sendMsg(); }
+    });
+    var tabs = document.querySelectorAll('.phone-tab');
+    for (var i = 0; i < tabs.length; i++) {
+      tabs[i].addEventListener('click', function () {
+        for (var j = 0; j < tabs.length; j++) tabs[j].classList.remove('active');
+        this.classList.add('active');
+        var tab = this.getAttribute('data-phone-tab');
+        var isContacts = tab === 'contacts';
+        $('phone-contacts').style.display = isContacts ? 'block' : 'none';
+        $('phone-music').style.display = isContacts ? 'none' : 'block';
+        $('phone-chat').style.display = 'none';
+        $('phone-chat-input').style.display = 'none';
+        $('phone-title').textContent = isContacts ? 'LINER Chat' : 'Music Player';
+        Phone.currentPhone = null;
+      });
+    }
+
+    $('music-play').addEventListener('click', function () { Phone.togglePlay(); });
+    $('music-next').addEventListener('click', function () { Phone.next(); });
+    $('music-prev').addEventListener('click', function () { Phone.prev(); });
+
+    $('btn-input').addEventListener('click', function () {
+      $('input-bar').classList.toggle('active');
+      if ($('input-bar').classList.contains('active')) $('gal-input').focus();
+    });
+    $('btn-input-close').addEventListener('click', function () { $('input-bar').classList.remove('active'); });
+    $('btn-input-send').addEventListener('click', sendGalInput);
+    $('gal-input').addEventListener('keydown', function (e) {
+      if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendGalInput(); }
+    });
+
+    $('btn-log').addEventListener('click', function () {
+      renderLog();
+      $('log-modal').classList.add('active');
+    });
+    $('btn-log-close').addEventListener('click', function () { $('log-modal').classList.remove('active'); });
+
+    $('btn-mask').addEventListener('click', function () {
+      var mask = $('nsfw-mask');
+      mask.classList.toggle('active');
+      this.textContent = mask.classList.contains('active') ? '滤镜:开' : '滤镜:关';
+    });
+
+    $('btn-hide-drawer').addEventListener('click', function () {
+      var d = $('affection-drawer');
+      d.classList.toggle('collapsed');
+    });
+
+    document.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape') {
+        if ($('log-modal').classList.contains('active')) { $('log-modal').classList.remove('active'); return; }
+        if ($('phone-wrapper').classList.contains('active')) { $('phone-wrapper').classList.remove('active'); return; }
+        if ($('input-bar').classList.contains('active')) { $('input-bar').classList.remove('active'); return; }
+      }
+    });
+  }
+
+  function bindBridge() {
+    Bridge.bindEvents({
+      message: function () { Gal.generating = false; $('hud-generating').style.display = 'none'; Gal.reconcile(); },
+      chat: function () { Gal.epoch++; setTimeout(function () { Gal.reconcile(true); }, 300); },
+      genStart: function () {
+        Gal.generating = true;
+        $('hud-generating').style.display = 'inline-block';
+        Gal.showIdle();
+      },
+      genEnd: function () {
+        Gal.generating = false;
+        $('hud-generating').style.display = 'none';
+        Gal.reconcile();
+      }
+    });
+  }
+
+  function boot() {
+    Bridge.detect();
+    var pd = Bridge.getPhoneData();
+    Gal.phoneData = pd;
+    Phone.init(pd);
+    bindUI();
+    bindBridge();
+    Gal.boot();
+    Gal.updateFullscreenHint();
+    setInterval(function () { Gal.updateFullscreenHint(); }, 2000);
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', boot);
+  } else {
+    boot();
+  }
+})();
+</script>
+</body>
+</html>
