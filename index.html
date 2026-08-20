@@ -687,13 +687,31 @@ html, body { width: 100%; height: 100%; overflow: hidden; background: var(--bg-m
     },
 
     readChat: function () {
-      try {
-        if (typeof getChatMessages === 'function') return getChatMessages('0-') || [];
-      } catch (e) {}
-      try {
-        var host = hostWindow();
-        if (typeof host.getChatMessages === 'function') return host.getChatMessages('0-') || [];
-      } catch (e) {}
+      var host = null;
+      if (typeof getChatMessages === 'function') host = window;
+      else if (hostWindow() && typeof hostWindow().getChatMessages === 'function') host = hostWindow();
+      if (host) {
+        try {
+          var msgs = host.getChatMessages('0-{{lastMessageId}}') || [];
+          if (msgs && msgs.length) return msgs;
+        } catch (e) {}
+        try {
+          var msgs2 = host.getChatMessages('0-9999') || [];
+          if (msgs2 && msgs2.length) return msgs2;
+        } catch (e) {}
+        try {
+          var core = host.SillyTavern && host.SillyTavern.getContext ? host.SillyTavern.getContext() : null;
+          if (core && core.chat && core.chat.length) {
+            return core.chat.map(function (m) {
+              return {
+                role: m.is_system ? 'system' : (m.is_user ? 'user' : 'assistant'),
+                message: typeof m.mes === 'string' ? m.mes : '',
+                name: m.name || ''
+              };
+            });
+          }
+        } catch (e) {}
+      }
       return null;
     },
 
@@ -1543,6 +1561,7 @@ startGameWithStarter: function (tl, st) {
   }
 
   function boot() {
+    console.info('[千纱gal] 前端版本 v3 (2026-08-20)');
     Bridge.detect();
     var pd = Bridge.getPhoneData();
     Gal.phoneData = pd;
