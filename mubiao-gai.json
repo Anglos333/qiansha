@@ -12086,7 +12086,7 @@
             2
           ],
           "promptOnly": false,
-          "replaceString": "```html\n<body>\n<script>\n$('body').load('https://cdn.jsdelivr.net/gh/Anglos333/qiansha@master/index.html?v=3')\n</script>\n</body>\n```",
+          "replaceString": "```html\n<body>\n<script>\n$('body').load('https://cdn.jsdelivr.net/gh/Anglos333/qiansha@b0cd8b7/index.html?v=3')\n</script>\n</body>\n```",
           "runOnEdit": true,
           "scriptName": "Gal前端入口",
           "substituteRegex": 0,
@@ -12103,7 +12103,7 @@
             2
           ],
           "promptOnly": false,
-          "replaceString": "```html\n<body>\n<script>\n$('body').load('https://cdn.jsdelivr.net/gh/Anglos333/qiansha@master/index.html?v=3')\n</script>\n</body>\n```",
+          "replaceString": "```html\n<body>\n<script>\n$('body').load('https://cdn.jsdelivr.net/gh/Anglos333/qiansha@b0cd8b7/index.html?v=3')\n</script>\n</body>\n```",
           "runOnEdit": false,
           "scriptName": "界面",
           "substituteRegex": 0,
